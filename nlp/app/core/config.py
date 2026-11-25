@@ -16,6 +16,11 @@ class Settings(BaseSettings):
     MASK_ORG: str = "[ОРГАНИЗАЦИЯ]"
     MASK_LOC: str = "[АДРЕС]"
 
+    # Настройки LLM
+    LLM_API_KEY: str = "api-key"
+    LLM_BASE_URL: str = "https://localhost:1488/v1"
+    LLM_MODEL: str = "gigachat"
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 settings = Settings()

@@ -1,0 +1,122 @@
+import json
+import re
+from openai import AsyncOpenAI
+from app.core.config import settings
+from app.schemas.resume import CandidateProfile, AiAssessment
+
+SYSTEM_PROMPT = """Ты — экспертный HR-аналитик и технический рекрутер.
+Проанализируй обезличенный текст резюме и извлеки глубокий структурированный профиль кандидата строго в формате JSON (без markdown-оберток ```json).
+
+Требуемая структура JSON:
+{
+  "target_position": "строка (желаемая должность)",
+  "grade": "Junior | Middle | Senior | Lead | Staff | Principal | Head",
+  "total_experience_years": число (float, например 11.2),
+  "avg_tenure_months": целое число (средняя длительность работы в одной компании в месяцах),
+  "management": {
+    "has_management_experience": boolean,
+    "max_team_size": целое число или null,
+    "managed_roles": ["массив ролей, которыми руководил"]
+  },
+  "compensation": [
+    {
+      "amount_min": целое число,
+      "currency": "RUB | EUR | USD",
+      "period": "month",
+      "tax_type": "net | gross | null"
+    }
+  ],
+  "logistics": {
+    "current_city": "строка или null",
+    "current_country": "строка или null",
+    "work_formats": ["remote", "office", "hybrid", "relocation"],
+    "relocation_targets": ["список городов"],
+    "citizenship": ["список стран"],
+    "work_permits": ["список разрешений на работу / ВНЖ"]
+  },
+  "domains": ["доменные области, например FinTech & Payments"],
+  "experience_timeline": [
+    {
+      "company_placeholder": "[ОРГАНИЗАЦИЯ_1] (как указано в тексте)",
+      "location": "город / формат",
+      "role": "должность",
+      "start_date": "YYYY-MM",
+      "end_date": "YYYY-MM или present",
+      "duration_months": целое число,
+      "key_metrics": ["достижения с цифрами"],
+      "stack": ["технологии на этом месте"]
+    }
+  ],
+  "education": {
+    "highest_degree": "строка",
+    "institution": "вуз",
+    "field_of_study": "специальность",
+    "graduation_year": целое число или null
+  },
+  "certifications": ["список сертификатов"],
+  "skills": {
+    "languages": ["языки программирования"],
+    "databases_and_brokers": ["БД и брокеры сообщений"],
+    "devops_and_cloud": ["DevOps, облака, мониторинг"],
+    "architecture_and_api": ["архитектура, протоколы, методологии"]
+  },
+  "spoken_languages": [
+    { "language": "Русский", "level": "Native | C2 | B2 | ..." }
+  ],
+  "ai_assessment": {
+    "summary": "емкая выжимка профиля на 2-3 предложения с ключевыми метриками",
+    "strengths": ["2-4 сильные стороны с опорой на факты из резюме"],
+    "risks_or_notes": ["потенциальные риски или нюансы оформления/релокации"]
+  }
+}
+
+Отвечай ТОЛЬКО валидным JSON. Если данных нет, используй null или пустой массив [].
+Все текстовые описания (location, citizenship, key_metrics, summary, strengths, risks_or_notes) пиши строго на русском языке.
+"""
+
+class LLMService:
+    def __init__(self):
+        default_headers = {
+            "HTTP-Referer": "https://recruitflow.local",
+            "X-Title": "RecruitFlow HR Assistant"
+        }
+        self.client = AsyncOpenAI(
+            api_key=settings.LLM_API_KEY,
+            base_url=settings.LLM_BASE_URL,
+            default_headers=default_headers
+        )
+
+    async def extract_resume_data(self, anonymized_text: str) -> CandidateProfile:
+        if not settings.LLM_API_KEY or settings.LLM_API_KEY == "api-key":
+            return CandidateProfile(
+                target_position="Разработчик (тестовый режим)",
+                ai_assessment=AiAssessment(
+                    summary="Тестовая заглушка: укажите LLM_API_KEY в .env."
+                )
+            )
+
+        try:
+            response = await self.client.chat.completions.create(
+                model=settings.LLM_MODEL,
+                messages=[
+                    {"role": "system", "content": SYSTEM_PROMPT},
+                    {"role": "user", "content": f"Текст резюме:\n\n{anonymized_text}"}
+                ],
+                response_format={"type": "json_object"},
+                temperature=0.1,
+                max_tokens=4096
+            )
+
+            raw_content = response.choices[0].message.content or "{}"
+            clean_json = re.sub(r"^```(?:json)?\s*", "", raw_content.strip())
+            clean_json = re.sub(r"\s*```$", "", clean_json)
+
+            data = json.loads(clean_json)
+            return CandidateProfile(**data)
+
+        except Exception as e:
+            return CandidateProfile(
+                ai_assessment=AiAssessment(
+                    summary=f"Ошибка обработки нейросетью: {str(e)}"
+                )
+            )
