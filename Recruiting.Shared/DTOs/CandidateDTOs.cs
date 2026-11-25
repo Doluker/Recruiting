@@ -28,7 +28,9 @@ namespace Recruiting.Shared.DTOs
     DateTime UpdatedAt,
     List<CandidateSkillDTO> Skills,
     int ApplicationsCount,
-    int ResumeFilesCount);
+    int ResumeFilesCount,
+    NlpResumeResponse? ParsedProfile = null,
+    string? AnonymizedResumeText = null);
 
     public record CandidateSkillDTO(int Id, int SkillId, string SkillName, int? Years);
 

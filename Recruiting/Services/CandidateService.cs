@@ -10,11 +10,13 @@ public class CandidateService : ICandidateService
 {
     private readonly DataBaseContext _db;
     private readonly ICurrentUserService _currentUser;
+    private readonly IStorageService _storage;
 
-    public CandidateService(DataBaseContext db, ICurrentUserService currentUser)
+    public CandidateService(DataBaseContext db, ICurrentUserService currentUser, IStorageService storage)
     {
         _db = db;
         _currentUser = currentUser;
+        _storage = storage;
     }
 
     public async Task<PagedResult<CandidateDTO>> GetCandidatesAsync(CandidateFilter filter)
@@ -100,7 +102,7 @@ public class CandidateService : ICandidateService
             .Include(c => c.Position)
             .Include(c => c.Education)
             .Include(c => c.CandidateSkills).ThenInclude(cs => cs.Skill)
-            .Include(c => c.Applications)
+            .Include(c => c.Applications).ThenInclude(a => a.Vacancy)
             .Include(c => c.ResumeFiles)
             .FirstOrDefaultAsync(c => c.Id == id);
 
@@ -113,7 +115,26 @@ public class CandidateService : ICandidateService
             return null;
         }
 
-        return MapToDto(candidate);
+        var latestResume = candidate.ResumeFiles
+            .OrderByDescending(r => r.UploadedAt)
+            .FirstOrDefault();
+
+        NlpResumeResponse? parsedProfile = null;
+        if (!string.IsNullOrWhiteSpace(latestResume?.ParsedJsonKey))
+        {
+            try
+            {
+                await using var stream = await _storage.DownloadAsync(latestResume.ParsedJsonKey);
+                parsedProfile = await System.Text.Json.JsonSerializer.DeserializeAsync<NlpResumeResponse>(stream);
+            }
+            catch { /* Если старый файл без JSON — просто игнорируем */ }
+        }
+
+        return MapToDto(candidate) with
+        {
+            ParsedProfile = parsedProfile,
+            AnonymizedResumeText = latestResume?.ExtractedText
+        };
     }
 
     public async Task<(bool Success, string? Error, int? Id)> CreateCandidateAsync(CreateCandidateRequest request)

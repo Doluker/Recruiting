@@ -19,9 +19,9 @@ public class ResumesController : ControllerBase
 
     [HttpPost("upload")]
     [Consumes("multipart/form-data")]
-    public async Task<ActionResult<UploadResumeResponse>> Upload(IFormFile file, CancellationToken ct)
+    public async Task<ActionResult<UploadResumeResponse>> Upload(IFormFile file, [FromQuery] int? vacancyId, CancellationToken ct)
     {
-        var result = await _resumeService.UploadResumeAsync(file, ct);
+        var result = await _resumeService.UploadResumeAsync(file, vacancyId, ct);
         return Ok(result);
     }
 
