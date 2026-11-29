@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 
@@ -59,4 +59,10 @@ namespace Recruiting.Shared.DTOs
         int? ParseJobStatusId,
         int Page = 1,
         int PageSize = 20);
+
+    public record ResumeQueueStatsDTO(
+        int TotalFiles,
+        int InQueueCount,
+        int CompletedCount,
+        int RecentErrorsCount10Min);
 }

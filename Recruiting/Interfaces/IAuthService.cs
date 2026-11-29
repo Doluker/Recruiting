@@ -1,4 +1,4 @@
-﻿using Recruiting.Shared.DTOs;
+using Recruiting.Shared.DTOs;
 
 namespace Recruiting.Interfaces
 {
@@ -8,5 +8,6 @@ namespace Recruiting.Interfaces
         Task<(bool Success, string? Error, UserDTO? User)> LoginAsync(LoginRequest request);
         Task LogoutAsync();
         Task<UserProfileDTO?> GetCurrentUserProfileAsync();
+        Task<(bool Success, string? Error)> ChangePasswordAsync(ChangePasswordRequest request);
     }
 }

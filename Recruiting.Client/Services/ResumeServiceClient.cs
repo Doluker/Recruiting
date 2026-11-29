@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Components.Forms;
+using Microsoft.AspNetCore.Components.Forms;
 using Recruiting.Client.Interfaces;
 using Recruiting.Shared.DTOs;
 using System.Net.Http.Headers;
@@ -42,6 +42,18 @@ namespace Recruiting.Client.Services
             try
             {
                 return await _http.GetFromJsonAsync<ResumeFileDTO>($"api/resumes/{id}");
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        public async Task<ResumeQueueStatsDTO?> GetQueueStatsAsync()
+        {
+            try
+            {
+                return await _http.GetFromJsonAsync<ResumeQueueStatsDTO>("api/resumes/stats");
             }
             catch
             {

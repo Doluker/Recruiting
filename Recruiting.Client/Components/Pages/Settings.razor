@@ -1,0 +1,179 @@
+@page "/settings"
+@attribute [Authorize]
+
+<PageTitle>Настройки — RecruitFlow</PageTitle>
+
+<div class="settings-wrap">
+    <div class="settings-header">
+        <h1 class="settings-title">Настройки аккаунта</h1>
+        <p class="settings-subtitle">Интеграции, мониторинг очереди парсинга и безопасность учётной записи</p>
+    </div>
+
+    @if (_isLoading)
+    {
+        <div class="d-flex justify-center my-10">
+            <MudProgressCircular Indeterminate="true" Color="Color.Primary" />
+        </div>
+    }
+    else
+    {
+        <div class="settings-stack">
+            <!-- 1. Интеграция с hh.ru -->
+            <div class="settings-card">
+                <div class="settings-card-top">
+                    <div class="settings-card-identity">
+                        <div class="settings-icon-badge">
+                            <MudIcon Icon="@Icons.Material.Outlined.Key" Size="Size.Small" />
+                        </div>
+                        <div>
+                            <div class="settings-card-title">Интеграция с hh.ru</div>
+                            <div class="settings-card-desc">Токен шифруется на сервере через Data Protection API и никогда не передаётся обратно в браузер</div>
+                        </div>
+                    </div>
+
+                    @if (_settings?.HasHhToken == true)
+                    {
+                        <span class="settings-status-badge connected">
+                            <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Size="Size.Small" />
+                            <span>Подключён</span>
+                        </span>
+                    }
+                    else
+                    {
+                        <span class="settings-status-badge disconnected">
+                            <span>Не подключён</span>
+                        </span>
+                    }
+                </div>
+
+                <MudTextField Label="@(_settings?.HasHhToken == true ? "Новый токен hh.ru (оставьте пустым, чтобы не менять)" : "API-токен hh.ru")"
+                              @bind-Value="_hhTokenInput"
+                              InputType="@(_showToken ? InputType.Text : InputType.Password)"
+                              Variant="Variant.Outlined"
+                              Margin="Margin.Dense"
+                              Placeholder="Вставьте OAuth / API-токен hh.ru..."
+                              Adornment="Adornment.End"
+                              AdornmentIcon="@(_showToken ? Icons.Material.Outlined.VisibilityOff : Icons.Material.Outlined.Visibility)"
+                              OnAdornmentClick="() => _showToken = !_showToken" />
+
+                @if (_settings?.HasHhToken == true)
+                {
+                    <div class="settings-meta-row">
+                        Последнее обновление: @_settings.UpdatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")
+                    </div>
+                }
+
+                <div class="settings-actions">
+                    @if (_settings?.HasHhToken == true)
+                    {
+                        <button type="button"
+                                class="btn-settings-action btn-settings-danger"
+                                @onclick="DeleteTokenAsync"
+                                disabled="@_isSaving">
+                            <MudIcon Icon="@Icons.Material.Outlined.DeleteOutline" Size="Size.Small" />
+                            <span>Удалить токен</span>
+                        </button>
+                    }
+
+                    <button type="button"
+                            class="btn-settings-action"
+                            @onclick="SaveAsync"
+                            disabled="@(_isSaving || string.IsNullOrWhiteSpace(_hhTokenInput))">
+                        <MudIcon Icon="@Icons.Material.Outlined.Save" Size="Size.Small" />
+                        <span>@(_isSaving ? "Сохранение..." : "Сохранить")</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 2. Очередь обработки резюме (RabbitMQ + NLP) -->
+            <div class="settings-card">
+                <div class="settings-card-top">
+                    <div class="settings-card-identity">
+                        <div class="settings-icon-badge">
+                            <MudIcon Icon="@Icons.Material.Outlined.DynamicFeed" Size="Size.Small" />
+                        </div>
+                        <div>
+                            <div class="settings-card-title">Очередь обработки резюме</div>
+                            <div class="settings-card-desc">Статистика ваших файлов в RabbitMQ и фоновом воркере AI-разбора</div>
+                        </div>
+                    </div>
+
+                    <button type="button" class="btn-settings-action" @onclick="RefreshStatsAsync" disabled="@_isRefreshingStats">
+                        <MudIcon Icon="@Icons.Material.Outlined.Refresh" Size="Size.Small" />
+                        <span>@(_isRefreshingStats ? "Обновление..." : "Обновить")</span>
+                    </button>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-tile">
+                        <div class="stat-tile-value">@(_queueStats?.TotalFiles ?? 0)</div>
+                        <div class="stat-tile-label">Всего загружено</div>
+                    </div>
+                    <div class="stat-tile">
+                        <div class="stat-tile-value">@(_queueStats?.InQueueCount ?? 0)</div>
+                        <div class="stat-tile-label">Сейчас в очереди</div>
+                    </div>
+                    <div class="stat-tile">
+                        <div class="stat-tile-value">@(_queueStats?.CompletedCount ?? 0)</div>
+                        <div class="stat-tile-label">Успешно разобрано</div>
+                    </div>
+                    <div class="stat-tile">
+                        <div class="stat-tile-value @((_queueStats?.RecentErrorsCount10Min ?? 0) > 0 ? "error" : "")">
+                            @(_queueStats?.RecentErrorsCount10Min ?? 0)
+                        </div>
+                        <div class="stat-tile-label">Ошибок за 10 мин</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Безопасность и смена пароля -->
+            <div class="settings-card">
+                <div class="settings-card-top">
+                    <div class="settings-card-identity">
+                        <div class="settings-icon-badge">
+                            <MudIcon Icon="@Icons.Material.Outlined.Lock" Size="Size.Small" />
+                        </div>
+                        <div>
+                            <div class="settings-card-title">Безопасность</div>
+                            <div class="settings-card-desc">Смена пароля учётной записи</div>
+                        </div>
+                    </div>
+                </div>
+
+                <MudGrid Spacing="2">
+                    <MudItem xs="12">
+                        <MudTextField Label="Текущий пароль"
+                                      @bind-Value="_oldPassword"
+                                      InputType="InputType.Password"
+                                      Variant="Variant.Outlined"
+                                      Margin="Margin.Dense" />
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <MudTextField Label="Новый пароль"
+                                      @bind-Value="_newPassword"
+                                      InputType="InputType.Password"
+                                      Variant="Variant.Outlined"
+                                      Margin="Margin.Dense" />
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <MudTextField Label="Повторите новый пароль"
+                                      @bind-Value="_confirmPassword"
+                                      InputType="InputType.Password"
+                                      Variant="Variant.Outlined"
+                                      Margin="Margin.Dense" />
+                    </MudItem>
+                </MudGrid>
+
+                <div class="settings-actions">
+                    <button type="button"
+                            class="btn-settings-action"
+                            @onclick="ChangePasswordAsync"
+                            disabled="@(_isChangingPassword || string.IsNullOrWhiteSpace(_oldPassword) || string.IsNullOrWhiteSpace(_newPassword))">
+                        <MudIcon Icon="@Icons.Material.Outlined.Check" Size="Size.Small" />
+                        <span>@(_isChangingPassword ? "Сохранение..." : "Обновить пароль")</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    }
+</div>

@@ -148,4 +148,31 @@ public class ResumeService : IResumeService
         var stream = await _storage.DownloadAsync(file.ObjectKey, ct);
         return (stream, file.ContentType.Name, file.OriginalFileName);
     }
+
+    public async Task<ResumeQueueStatsDTO> GetQueueStatsAsync(CancellationToken ct = default)
+    {
+        var userId = _currentUser.UserId ?? throw new UnauthorizedAccessException();
+        var tenMinutesAgo = DateTime.UtcNow.AddMinutes(-10);
+
+        var query = _db.ParseJobs
+            .AsNoTracking()
+            .Where(j => _currentUser.IsAdmin || j.ResumeFile.OwnerId == userId);
+
+        var total = await _db.ResumeFiles
+            .AsNoTracking()
+            .CountAsync(r => _currentUser.IsAdmin || r.OwnerId == userId, ct);
+
+        var inQueue = await query.CountAsync(j =>
+            j.ParseJobStatusId == (int)ParseJobStatusEnum.Pending ||
+            j.ParseJobStatusId == (int)ParseJobStatusEnum.Running, ct);
+
+        var completed = await query.CountAsync(j =>
+            j.ParseJobStatusId == (int)ParseJobStatusEnum.Completed, ct);
+
+        var recentErrors = await query.CountAsync(j =>
+            j.ParseJobStatusId == (int)ParseJobStatusEnum.Failed &&
+            j.FinishedAt >= tenMinutesAgo, ct);
+
+        return new ResumeQueueStatsDTO(total, inQueue, completed, recentErrors);
+    }
 }
