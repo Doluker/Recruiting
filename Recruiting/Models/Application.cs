@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace Recruiting.Models;
@@ -33,7 +33,7 @@ public partial class Application
 
     public virtual ICollection<Letter> Letters { get; set; } = new List<Letter>();
 
-    public virtual ICollection<StatusHistory> StatusHistories { get; set; } = new List<StatusHistory>();
+
 
     public virtual Vacancy Vacancy { get; set; } = null!;
 }

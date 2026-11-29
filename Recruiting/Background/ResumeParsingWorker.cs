@@ -1,7 +1,14 @@
-﻿using Recruiting.Interfaces;
-using Recruiting.Models;
-using Recruiting.Shared.Enums;
+using System.Text;
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using RabbitMQ.Client;
+using RabbitMQ.Client.Events;
+using Recruiting.Interfaces;
+using Recruiting.Models;
+using Recruiting.Options;
+using Recruiting.Services;
+using Recruiting.Shared.Enums;
 using Recruiting.Shared.Helpers;
 
 namespace Recruiting.Background
@@ -10,25 +17,78 @@ namespace Recruiting.Background
     {
         private readonly IServiceProvider _serviceProvider;
         private readonly ILogger<ResumeParsingWorker> _logger;
-        public ResumeParsingWorker(IServiceProvider serviceProvider, ILogger<ResumeParsingWorker> logger)
+        private readonly RabbitMqOptions _rabbitOptions;
+
+        public ResumeParsingWorker(
+            IServiceProvider serviceProvider,
+            ILogger<ResumeParsingWorker> logger,
+            IOptions<RabbitMqOptions> rabbitOptions)
         {
             _serviceProvider = serviceProvider;
             _logger = logger;
+            _rabbitOptions = rabbitOptions.Value;
         }
+
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
-            _logger.LogInformation("Фоновый воркер обработки резюме запущен.");
+            _logger.LogInformation("RabbitMQ consumer started for queue {Queue}.", _rabbitOptions.QueueName);
+
             while (!stoppingToken.IsCancellationRequested)
             {
                 try
                 {
-                    bool processedAny = await ProcessNextJobAsync(stoppingToken);
-
-                    // Если задач не было — ждем 3 секунды перед следующим опросом базы
-                    if (!processedAny)
+                    var factory = new ConnectionFactory
                     {
-                        await Task.Delay(TimeSpan.FromSeconds(3), stoppingToken);
-                    }
+                        HostName = _rabbitOptions.HostName,
+                        Port = _rabbitOptions.Port,
+                        UserName = _rabbitOptions.UserName,
+                        Password = _rabbitOptions.Password
+                    };
+
+                    await using var connection = await factory.CreateConnectionAsync(stoppingToken);
+                    await using var channel = await connection.CreateChannelAsync(cancellationToken: stoppingToken);
+
+                    await channel.QueueDeclareAsync(
+                        queue: _rabbitOptions.QueueName,
+                        durable: true,
+                        exclusive: false,
+                        autoDelete: false,
+                        arguments: null,
+                        cancellationToken: stoppingToken);
+
+                    await channel.BasicQosAsync(prefetchSize: 0, prefetchCount: 1, global: false, cancellationToken: stoppingToken);
+
+                    var consumer = new AsyncEventingBasicConsumer(channel);
+                    consumer.ReceivedAsync += async (_, ea) =>
+                    {
+                        var json = Encoding.UTF8.GetString(ea.Body.ToArray());
+                        var msg = JsonSerializer.Deserialize<ParseJobMessage>(json);
+
+                        if (msg == null)
+                        {
+                            await channel.BasicAckAsync(ea.DeliveryTag, false, stoppingToken);
+                            return;
+                        }
+
+                        var ack = await ProcessJobAsync(msg.ParseJobId, stoppingToken);
+                        if (ack)
+                        {
+                            await channel.BasicAckAsync(ea.DeliveryTag, false, stoppingToken);
+                        }
+                        else
+                        {
+                            await Task.Delay(TimeSpan.FromSeconds(3), stoppingToken);
+                            await channel.BasicNackAsync(ea.DeliveryTag, false, requeue: true, stoppingToken);
+                        }
+                    };
+
+                    await channel.BasicConsumeAsync(
+                        queue: _rabbitOptions.QueueName,
+                        autoAck: false,
+                        consumer: consumer,
+                        cancellationToken: stoppingToken);
+
+                    await Task.Delay(Timeout.Infinite, stoppingToken);
                 }
                 catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
                 {
@@ -36,12 +96,13 @@ namespace Recruiting.Background
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogError(ex, "Ошибка в фоновом воркере обработки резюме");
+                    _logger.LogError(ex, "RabbitMQ connection error, retrying in 5s...");
                     await Task.Delay(TimeSpan.FromSeconds(5), stoppingToken);
                 }
             }
         }
-        private async Task<bool> ProcessNextJobAsync(CancellationToken ct)
+
+        private async Task<bool> ProcessJobAsync(int parseJobId, CancellationToken ct)
         {
             using var scope = _serviceProvider.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<DataBaseContext>();
@@ -49,19 +110,14 @@ namespace Recruiting.Background
             var extractor = scope.ServiceProvider.GetRequiredService<IPdfTextExtractor>();
             var nlpClient = scope.ServiceProvider.GetRequiredService<INlpService>();
 
-            var now = DateTime.UtcNow;
             var job = await db.ParseJobs
                 .Include(j => j.ResumeFile)
-                .Where(j => j.ParseJobStatusId == (int)ParseJobStatusEnum.Pending ||
-                           (j.ParseJobStatusId == (int)ParseJobStatusEnum.Running && j.LockedUntil < now))
-                .OrderBy(j => j.CreatedAt)
-                .FirstOrDefaultAsync(ct);
+                .FirstOrDefaultAsync(j => j.Id == parseJobId, ct);
 
-            if (job == null) return false;
+            if (job == null) return true;
 
             job.ParseJobStatusId = (int)ParseJobStatusEnum.Running;
             job.StartedAt = DateTime.UtcNow;
-            job.LockedUntil = DateTime.UtcNow.AddMinutes(10);
             job.Attempts++;
             await db.SaveChangesAsync(ct);
 

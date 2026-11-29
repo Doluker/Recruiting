@@ -2,7 +2,8 @@ using DotNetEnv;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
-using Minio;
+using Amazon.Runtime;
+using Amazon.S3;
 using MudBlazor.Services;
 using Recruiting.Background;
 using Recruiting.Client.Interfaces;
@@ -35,15 +36,17 @@ builder.Services.AddDbContext<DataBaseContext>(options =>
 
 
 
-builder.Services.Configure<MinioOptions>(builder.Configuration.GetSection(MinioOptions.SectionName));
-builder.Services.AddSingleton<IMinioClient>(sp =>
+builder.Services.Configure<StorageOptions>(builder.Configuration.GetSection(StorageOptions.SectionName));
+builder.Services.AddSingleton<IAmazonS3>(sp =>
 {
-    var options = builder.Configuration.GetSection(MinioOptions.SectionName).Get<MinioOptions>() ?? new();
-    return new MinioClient()
-        .WithEndpoint(options.Endpoint)
-        .WithCredentials(options.AccessKey, options.SecretKey)
-        .WithSSL(options.UseSSL)
-        .Build();
+    var options = builder.Configuration.GetSection(StorageOptions.SectionName).Get<StorageOptions>() ?? new();
+    var config = new AmazonS3Config
+    {
+        ServiceURL = options.ServiceUrl,
+        ForcePathStyle = true,
+        AuthenticationRegion = options.Region
+    };
+    return new AmazonS3Client(new BasicAWSCredentials(options.AccessKey, options.SecretKey), config);
 });
 
 // Сервисы ASP.NET Core и Blazor
@@ -58,7 +61,9 @@ builder.Services.AddScoped<IVacancyService, VacancyService>();
 builder.Services.AddScoped<IDictionaryService, DictionaryService>();
 builder.Services.AddScoped<ICandidateService, CandidateService>();
 builder.Services.AddScoped<IApplicationService, ApplicationService>();
-builder.Services.AddScoped<IStorageService, MinioStorageService>();
+builder.Services.Configure<RabbitMqOptions>(builder.Configuration.GetSection(RabbitMqOptions.SectionName));
+builder.Services.AddSingleton<IRabbitMqPublisher, RabbitMqPublisher>();
+builder.Services.AddScoped<IStorageService, GarageStorageService>();
 builder.Services.AddScoped<IResumeService, ResumeService>();
 builder.Services.AddSingleton<IPdfTextExtractor, PdfTextExtractor>();
 builder.Services.Configure<NlpOptions>(builder.Configuration.GetSection(NlpOptions.SectionName));

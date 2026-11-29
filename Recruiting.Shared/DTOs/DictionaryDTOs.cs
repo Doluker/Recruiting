@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 
@@ -11,7 +11,7 @@ namespace Recruiting.Shared.DTOs
 
     public record UpdateDictionaryItemRequest(string Name);
 
-    public record CurrencyDTO(int Id, string Name, string Symbol);
+
 
     /// <summary>
     /// Один запрос → все справочники для выпадающих списков.
@@ -29,7 +29,7 @@ namespace Recruiting.Shared.DTOs
         List<DictionaryDTO> LetterStatuses,
         List<DictionaryDTO> ParseJobStatuses,
         List<DictionaryDTO> ResumeContentTypes,
-        List<DictionaryDTO> Roles,
-        List<PlanDTO> Plans,
-        List<CurrencyDTO> Currencies);
+        List<DictionaryDTO> Roles);
+
+
 }

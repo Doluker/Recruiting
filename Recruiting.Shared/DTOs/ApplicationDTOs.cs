@@ -33,16 +33,6 @@ namespace Recruiting.Shared.DTOs
     /// <summary>Смена этапа воронки. Пишется в StatusHistory.</summary>
     public record ChangeStageRequest(int ToStatusId, string? Comment = null);
 
-    public record StatusHistoryDTO(
-        int Id,
-        int ApplicationId,
-        int? FromStatusId,
-        string? FromStatusName,
-        int ToStatusId,
-        string ToStatusName,
-        string? Comment,
-        DateTime ChangedAt);
-
     public record ApplicationFilter(
         int? VacancyId,
         int? CandidateId,

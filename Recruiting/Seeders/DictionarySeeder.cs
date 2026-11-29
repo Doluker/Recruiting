@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Recruiting.Models;
 using Recruiting.Shared.Enums;
 
@@ -6,6 +6,7 @@ namespace Recruiting.Seeders;
 
 public static class DictionarySeeder
 {
+
     /// <summary>
     /// Заполняет справочники. Id берутся из enum'ов — поэтому enum и БД не могут разъехаться.
     /// Идемпотентно: недостающие строки добавляются, существующие не трогаются.
@@ -14,6 +15,7 @@ public static class DictionarySeeder
     {
         using var scope = services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<DataBaseContext>();
+        var config = scope.ServiceProvider.GetRequiredService<IConfiguration>();
 
         // ── Справочники с enum'ами ──────────────────────────────────────
         await Seed(db.Roles, new List<Role>
@@ -71,21 +73,6 @@ public static class DictionarySeeder
             new() { Id = (int)ParseJobStatusEnum.NeedsManualReview, Name = "Требует ручной проверки" }
         }, s => s.Id);
 
-        await Seed(db.PaymentStatuses, new List<PaymentStatus>
-        {
-            new() { Id = (int)PaymentStatusEnum.Pending,  Name = "Ожидает оплату" },
-            new() { Id = (int)PaymentStatusEnum.Paid,     Name = "Оплачено" },
-            new() { Id = (int)PaymentStatusEnum.Failed,   Name = "Ошибка оплаты" },
-            new() { Id = (int)PaymentStatusEnum.Refunded, Name = "Возврат" }
-        }, s => s.Id);
-
-        await Seed(db.Currencies, new List<Currency>
-        {
-            new() { Id = (int)CurrencyEnum.Rub, Name = "Рубль",  Symbol = "₽" },
-            new() { Id = (int)CurrencyEnum.Usd, Name = "Доллар", Symbol = "$" },
-            new() { Id = (int)CurrencyEnum.Eur, Name = "Евро",  Symbol = "€" }
-        }, c => c.Id);
-
         await Seed(db.ResumeContentTypes, new List<ResumeContentType>
         {
             new() { Id = (int)ResumeContentTypeEnum.Pdf,  Name = "application/pdf" },
@@ -104,26 +91,9 @@ public static class DictionarySeeder
             new() { Id = 7, Name = "Аспирантура / PhD" }
         }, e => e.Id);
 
-        // ── Тарифы: без enum'а (цены и лимиты меняются) ─────────────────
-        await Seed(db.Plans, new List<Plan>
-        {
-            new()
-            {
-                Id = 1, Name = "Free", PriceMonthly = null,
-                MaxUploadsPerMonth = 3, MaxActiveVacancies = 3,
-                CanParse = false, CanExportExcel = false, HasFullDashboard = false
-            },
-            new()
-            {
-                Id = 2, Name = "Pro", PriceMonthly = 990m,
-                MaxUploadsPerMonth = null, MaxActiveVacancies = null,
-                CanParse = true, CanExportExcel = true, HasFullDashboard = true
-            }
-        }, p => p.Id);
-
         await db.SaveChangesAsync();
 
-        await SeedAdminUserAsync(db);
+        await SeedAdminUserAsync(db, config);
         await FixSequencesAsync(db);
     }
 
@@ -148,8 +118,7 @@ public static class DictionarySeeder
         string[] tables =
         [
             "Roles", "Sources", "Cities", "Educations", "Positions", "Skills",
-            "VacancyStatuses", "FunnelStatuses", "LetterKinds", "ParseJobStatuses",
-            "PaymentStatuses", "Plans", "Currencies", "ResumeContentTypes"
+            "VacancyStatuses", "FunnelStatuses", "LetterKinds", "ParseJobStatuses", "ResumeContentTypes"
         ];
 
         foreach (var table in tables)
@@ -158,18 +127,20 @@ public static class DictionarySeeder
             await db.Database.ExecuteSqlRawAsync(sql);
         }
     }
-    private static async Task SeedAdminUserAsync(DataBaseContext db)
+    private static async Task SeedAdminUserAsync(DataBaseContext db, IConfiguration config)
     {
-        const string adminEmail = "admin@recruitflow.ru";
-
+        var adminEmail = config["Admin:Email"];
+        var adminUserName = config["Admin:UserName"];
+        var adminPassword = config["Admin:Password"];
+        if (string.IsNullOrWhiteSpace(adminEmail) || string.IsNullOrWhiteSpace(adminUserName) || string.IsNullOrWhiteSpace(adminPassword)) return;
         var adminExists = await db.Users.AnyAsync(u => u.RoleId == (int)RoleEnum.Admin || u.Email == adminEmail);
-        if (!adminExists)
+        if (!adminExists && config["Admin:Email"] != null && config["Admin:UserName"] != null && config["Admin:Password"] != null)
         {
             var adminUser = new User
             {
-                Email = adminEmail,
-                UserName = "Administrator",
-                PasswordHash = BCrypt.Net.BCrypt.HashPassword("Admin123!"),
+                Email = config["Admin:Email"],
+                UserName = config["Admin:UserName"],
+                PasswordHash = BCrypt.Net.BCrypt.HashPassword(config["Admin:Password"]),
                 RoleId = (int)RoleEnum.Admin,
                 IsActive = true,
                 CreatedAt = DateTime.UtcNow

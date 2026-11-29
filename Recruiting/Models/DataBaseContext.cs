@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Microsoft.EntityFrameworkCore;
 
@@ -25,7 +25,7 @@ public partial class DataBaseContext : DbContext
 
     public virtual DbSet<City> Cities { get; set; }
 
-    public virtual DbSet<Currency> Currencies { get; set; }
+
 
     public virtual DbSet<Education> Educations { get; set; }
 
@@ -41,10 +41,10 @@ public partial class DataBaseContext : DbContext
 
     public virtual DbSet<ParseJobStatus> ParseJobStatuses { get; set; }
 
-    public virtual DbSet<Payment> Payments { get; set; }
-    public virtual DbSet<PaymentStatus> PaymentStatuses { get; set; }
 
-    public virtual DbSet<Plan> Plans { get; set; }
+
+
+
 
     public virtual DbSet<Position> Positions { get; set; }
 
@@ -58,9 +58,9 @@ public partial class DataBaseContext : DbContext
 
     public virtual DbSet<Source> Sources { get; set; }
 
-    public virtual DbSet<StatusHistory> StatusHistories { get; set; }
 
-    public virtual DbSet<Subscription> Subscriptions { get; set; }
+
+
 
     public virtual DbSet<User> Users { get; set; }
 
@@ -180,14 +180,6 @@ public partial class DataBaseContext : DbContext
             entity.Property(e => e.Name).HasMaxLength(200);
         });
 
-        modelBuilder.Entity<Currency>(entity =>
-        {
-            entity.HasKey(e => e.Id).HasName("Currencies_pkey");
-
-            entity.Property(e => e.Symbol).HasMaxLength(3);
-            entity.Property(e => e.Name).HasMaxLength(100);
-        });
-
         modelBuilder.Entity<Education>(entity =>
         {
             entity.HasKey(e => e.Id).HasName("Educations_pkey");
@@ -268,57 +260,6 @@ public partial class DataBaseContext : DbContext
             entity.Property(e => e.Name).HasMaxLength(100);
         });
 
-        modelBuilder.Entity<Payment>(entity =>
-        {
-            entity.HasKey(e => e.Id).HasName("Payments_pkey");
-
-            entity.HasIndex(e => e.ProviderPaymentId, "Payments_ProviderPaymentId_key").IsUnique();
-
-            entity.Property(e => e.Amount).HasPrecision(10, 2);
-
-            entity.HasOne(d => d.Currency).WithMany(p => p.Payments)
-                .HasForeignKey(d => d.CurrencyId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("Payments_CurrencyId_fkey");
-
-            entity.HasOne(d => d.Plan).WithMany(p => p.Payments)
-                .HasForeignKey(d => d.PlanId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("Payments_PlanId_fkey");
-
-            entity.HasOne(d => d.User).WithMany(p => p.Payments)
-                .HasForeignKey(d => d.UserId)
-                .HasConstraintName("Payments_UserId_fkey");
-
-            entity.HasIndex(e => e.PaymentStatusId, "IX_Payments_PaymentStatus");
-
-            entity.HasOne(d => d.PaymentStatus).WithMany(p => p.Payments)
-                .HasForeignKey(d => d.PaymentStatusId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("Payments_PaymentStatusId_fkey");
-        });
-
-        modelBuilder.Entity<PaymentStatus>(entity =>
-        {
-            entity.HasKey(e => e.Id).HasName("PaymentStatuses_pkey");
-
-            entity.Property(e => e.Name).HasMaxLength(100);
-
-            entity.HasData(
-                new PaymentStatus { Id = 1, Name = "Ожидает оплату" },
-                new PaymentStatus { Id = 2, Name = "Оплачено" },
-                new PaymentStatus { Id = 3, Name = "Ошибка оплаты" },
-                new PaymentStatus { Id = 4, Name = "Возврат" });
-        });
-
-        modelBuilder.Entity<Plan>(entity =>
-        {
-            entity.HasKey(e => e.Id).HasName("Plans_pkey");
-
-            entity.Property(e => e.Name).HasMaxLength(100);
-            entity.Property(e => e.PriceMonthly).HasPrecision(10, 2);
-        });
-
         modelBuilder.Entity<Position>(entity =>
         {
             entity.HasKey(e => e.Id).HasName("Positions_pkey");
@@ -377,44 +318,6 @@ public partial class DataBaseContext : DbContext
             entity.HasKey(e => e.Id).HasName("Sources_pkey");
 
             entity.Property(e => e.Name).HasMaxLength(200);
-        });
-
-        modelBuilder.Entity<StatusHistory>(entity =>
-        {
-            entity.HasKey(e => e.Id).HasName("StatusHistory_pkey");
-
-            entity.ToTable("StatusHistory");
-
-            entity.HasIndex(e => new { e.ApplicationId, e.ChangedAt }, "IX_StatusHistory_App");
-
-            entity.HasOne(d => d.Application).WithMany(p => p.StatusHistories)
-                .HasForeignKey(d => d.ApplicationId)
-                .HasConstraintName("StatusHistory_ApplicationId_fkey");
-
-            entity.HasOne(d => d.FromStatus).WithMany(p => p.StatusHistoryFromStatuses)
-                .HasForeignKey(d => d.FromStatusId)
-                .HasConstraintName("StatusHistory_FromStatusId_fkey");
-
-            entity.HasOne(d => d.ToStatus).WithMany(p => p.StatusHistoryToStatuses)
-                .HasForeignKey(d => d.ToStatusId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("StatusHistory_ToStatusId_fkey");
-        });
-
-        modelBuilder.Entity<Subscription>(entity =>
-        {
-            entity.HasKey(e => e.Id).HasName("Subscriptions_pkey");
-
-            entity.HasIndex(e => e.UserId, "UQ_Subscriptions_UserId").IsUnique();
-
-            entity.HasOne(d => d.Plan).WithMany(p => p.Subscriptions)
-                .HasForeignKey(d => d.PlanId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("Subscriptions_PlanId_fkey");
-
-            entity.HasOne(d => d.User).WithOne(p => p.Subscription)
-                .HasForeignKey<Subscription>(d => d.UserId)
-                .HasConstraintName("Subscriptions_UserId_fkey");
         });
 
         modelBuilder.Entity<User>(entity =>
