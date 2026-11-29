@@ -322,6 +322,25 @@ public partial class Workspace
             await LoadCandidatesForVacancyAsync(vacId.Value);
         }
     }
+    private async Task OpenCreateVacancyDialog()
+    {
+        var parameters = new DialogParameters<CreateVacancyDialog>
+        {
+            { x => x.References, _references }
+        };
+        var options = new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true, CloseButton = true };
+        var dialog = await DialogService.ShowAsync<CreateVacancyDialog>("Создание вакансии", parameters, options);
+        var result = await dialog.Result;
+
+        if (result is { Canceled: false, Data: int newVacancyId })
+        {
+            var vacResult = await VacancyService.GetVacanciesAsync(new VacancyFilter { PageSize = 100 });
+            _vacancies = vacResult?.Items ?? new List<VacancyDTO>();
+            _selectedVacId = newVacancyId.ToString();
+            await LoadCandidatesForVacancyAsync(newVacancyId);
+        }
+    }
+
     private async Task InviteFromPoolAsync(CandModel cand)
     {
         if (!int.TryParse(_selectedVacId, out var vacId)) return;
