@@ -59,10 +59,12 @@
                 @foreach (var c in FilteredList)
                 {
                     var isSel = c.Id == _selectedCandId;
-                    <div class="candidate-row-card @(isSel ? "selected" : "")" @onclick="() => _selectedCandId = c.Id">
+                    <div class="candidate-row-card @(isSel ? "selected" : "")" @onclick="() => SelectCandidateAsync(c)">
                         <div class="candidate-card-top">
                             <span class="candidate-card-role">@c.Position</span>
-                            <span class="candidate-card-salary">@c.Salary.ToString("N0") ₽</span>
+                            <span class="candidate-card-salary">
+                                @(c.MatchScore.HasValue ? $"{c.MatchScore:0}% совпадение" : "—")
+                            </span>
                         </div>
 
                         <div class="candidate-card-meta">
@@ -72,7 +74,7 @@
 
                         <div class="candidate-card-bottom">
                             <span class="candidate-card-lastjob">@c.LastJob</span>
-                            <span class="status-tag status-@c.Status">@GetStatusName(c.Status)</span>
+                            <span class="status-tag status-@c.Status">@(c.IsFromPool ? "Из базы" : GetStatusName(c.Status))</span>
                         </div>
                     </div>
                 }
@@ -88,37 +90,40 @@
                     <div class="profile-card-header">
                         <div class="profile-header-meta">
                             <div class="d-flex align-center gap-2">
-                                <span class="status-tag status-@CurrentCand.Status">@GetStatusName(CurrentCand.Status)</span>
+                                <span class="status-tag status-@CurrentCand.Status">
+                                    @(CurrentCand.IsFromPool ? "Из базы" : GetStatusName(CurrentCand.Status))
+                                </span>
                                 <span class="profile-city-text">@CurrentCand.City · @CurrentCand.Age</span>
                             </div>
                             <div class="profile-action-group">
-                                <!-- Выпадающее меню со всеми этапами воронки из справочника -->
-                                <MudMenu Label="Перевести этап"
-                                         Variant="Variant.Filled"
-                                         Color="Color.Primary"
-                                         EndIcon="@Icons.Material.Filled.ArrowDropDown"
-                                         Size="Size.Small">
-                                    @foreach (var stage in FunnelStages)
-                                    {
-                                        if (stage.Id != CurrentCand.StatusId)
-                                        {
-                                            <MudMenuItem OnClick="@(() => ChangeCandidateStageAsync(CurrentCand, stage.Id))">
-                                                @stage.Name
-                                            </MudMenuItem>
-                                        }
-                                    }
-                                </MudMenu>
-
-                                <!-- Быстрая кнопка «Отказ» -->
-                                <button type="button" class="btn-profile-danger" @onclick="@(() => RejectCandidateAsync(CurrentCand))">
-                                    <span>Отказ</span>
-                                </button>
+                                @if (CurrentCand.IsFromPool)
+                                {
+                                    <MudButton Variant="Variant.Filled"
+                                               Color="Color.Primary"
+                                               Size="Size.Small"
+                                               OnClick="@(() => InviteFromPoolAsync(CurrentCand))">
+                                        Добавить в вакансию
+                                    </MudButton>
+                                }
+                                else
+                                {
+                                    <button type="button" class="btn-profile-danger" @onclick="@(() => RejectCandidateAsync(CurrentCand))">
+                                        <span>Отказ</span>
+                                    </button>
+                                }
                             </div>
                         </div>
 
                         <div class="profile-headline-row">
                             <h1 class="profile-position-title">@CurrentCand.Position</h1>
-                            <span class="profile-salary-title">@CurrentCand.Salary.ToString("N0") ₽</span>
+                            @if (CurrentCand.Salary > 0)
+                            {
+                                <span class="profile-salary">@CurrentCand.Salary.ToString("N0") ₽</span>
+                            }
+                            else if (CurrentCand.MatchScore.HasValue)
+                            {
+                                <span class="profile-salary">@($"{CurrentCand.MatchScore:0}% совпадение")</span>
+                            }
                         </div>
 
                         <div class="profile-person-name">@CurrentCand.Name</div>
@@ -152,19 +157,90 @@
                     </div>
 
                     <!-- Experience Block -->
-                    <div class="profile-card-section">
-                        <div class="section-sub-title">ОПЫТ РАБОТЫ</div>
-                        <div class="experience-card">
-                            <div class="exp-card-header">
-                                <span class="exp-card-title">@CurrentCand.Position</span>
-                                <span class="exp-card-period">@CurrentCand.Experience</span>
+                    @if (CurrentCand.ParsedProfile?.CandidateProfile is { } prof)
+                    {
+                        @if (!string.IsNullOrWhiteSpace(prof.AiAssessment?.Summary))
+                        {
+                            <div class="profile-card-section">
+                                <div class="section-sub-title">AI-ОЦЕНКА ПРОФИЛЯ</div>
+                                <p class="exp-card-text">@prof.AiAssessment.Summary</p>
+                                @if (prof.AiAssessment.Strengths.Count > 0)
+                                {
+                                    <ul class="mt-2" style="padding-left: 18px;">
+                                        @foreach (var st in prof.AiAssessment.Strengths)
+                                        {
+                                            <li>@st</li>
+                                        }
+                                    </ul>
+                                }
                             </div>
-                            <div class="exp-card-company">@CurrentCand.LastJob</div>
-                            <p class="exp-card-text">
-                                Проектирование и разработка клиентских интерфейсов, поддержка архитектурных стандартов проекта, участие в командных процессах и ревью кода.
-                            </p>
+                        }
+
+                        @if (prof.ExperienceTimeline.Count > 0)
+                        {
+                            <div class="profile-card-section">
+                                <div class="section-sub-title">ОПЫТ РАБОТЫ</div>
+                                @foreach (var exp in prof.ExperienceTimeline)
+                                {
+                                    <div class="experience-card mb-3">
+                                        <div class="exp-card-header">
+                                            <span class="exp-card-title">@exp.Role</span>
+                                            <span class="exp-card-period">@exp.StartDate — @exp.EndDate</span>
+                                        </div>
+                                        <div class="exp-card-company">
+                                            @exp.CompanyPlaceholder @(!string.IsNullOrEmpty(exp.Location) ? $"· {exp.Location}" : "")
+                                        </div>
+                                        @if (exp.KeyMetrics.Count > 0)
+                                        {
+                                            <ul class="mt-2" style="padding-left: 18px;">
+                                                @foreach (var m in exp.KeyMetrics)
+                                                {
+                                                    <li>@m</li>
+                                                }
+                                            </ul>
+                                        }
+                                    </div>
+                                }
+                            </div>
+                        }
+
+                        @if (prof.Education != null || prof.SpokenLanguages.Count > 0)
+                        {
+                            <div class="profile-card-section">
+                                <div class="section-sub-title">ОБРАЗОВАНИЕ И ЯЗЫКИ</div>
+                                @if (prof.Education != null)
+                                {
+                                    <p class="exp-card-text">
+                                        <b>@prof.Education.HighestDegree</b> — @prof.Education.Institution
+                                        @(!string.IsNullOrEmpty(prof.Education.FieldOfStudy) ? $"({prof.Education.FieldOfStudy})" : "")
+                                        @(prof.Education.GraduationYear.HasValue ? $", {prof.Education.GraduationYear}" : "")
+                                    </p>
+                                }
+                                @if (prof.SpokenLanguages.Count > 0)
+                                {
+                                    <div class="skills-wrap mt-2">
+                                        @foreach (var lang in prof.SpokenLanguages)
+                                        {
+                                            <span class="skill-pill">@lang.Language @(string.IsNullOrEmpty(lang.Level) ? "" : $"({lang.Level})")</span>
+                                        }
+                                    </div>
+                                }
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="profile-card-section">
+                            <div class="section-sub-title">ОПЫТ РАБОТЫ</div>
+                            <div class="experience-card">
+                                <div class="exp-card-header">
+                                    <span class="exp-card-title">@CurrentCand.Position</span>
+                                    <span class="exp-card-period">@CurrentCand.Experience</span>
+                                </div>
+                                <div class="exp-card-company">@CurrentCand.LastJob</div>
+                            </div>
                         </div>
-                    </div>
+                    }
                 </div>
             }
             else

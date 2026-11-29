@@ -32,6 +32,19 @@ services:
     networks:
       - recruiting_net
 
+  nlp:
+    build:
+      context: ./nlp
+      dockerfile: Dockerfile
+    container_name: recruiting_nlp
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "8000:8000"
+    networks:
+      - recruiting_net
+
   # 3. Веб-приложение (ASP.NET Core API + Blazor WASM)
   web:
     build:

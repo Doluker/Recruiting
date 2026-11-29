@@ -8,9 +8,8 @@ namespace Recruiting.Client.Components.Dialogs
 {
     public partial class UploadResumeDialog
     {
-        [CascadingParameter]
-        private IMudDialogInstance MudDialog { get; set; } = null!;
-
+        [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = null!;
+        [Parameter] public int? VacancyId { get; set; }
         private IBrowserFile? _selectedFile;
         private bool _isUploading;
         private UploadResumeResponse? _uploadResponse;
@@ -26,7 +25,7 @@ namespace Recruiting.Client.Components.Dialogs
             if (_selectedFile == null) return;
 
             _isUploading = true;
-            var (resp, err) = await ResumeClient.UploadResumeAsync(_selectedFile);
+            var (resp, err) = await ResumeClient.UploadResumeAsync(_selectedFile, VacancyId);
             _isUploading = false;
 
             if (err != null)

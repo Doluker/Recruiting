@@ -21,7 +21,7 @@ public class ResumeService : IResumeService
         _currentUser = currentUser;
     }
 
-    public async Task<UploadResumeResponse> UploadResumeAsync(IFormFile file, CancellationToken ct = default)
+    public async Task<UploadResumeResponse> UploadResumeAsync(IFormFile file, int? vacancyId, CancellationToken ct = default)
     {
         if (file == null || file.Length == 0)
             throw new ArgumentException("Файл не выбран или пуст");
@@ -87,6 +87,7 @@ public class ResumeService : IResumeService
 
         var parseJob = new ParseJob
         {
+            VacancyId = vacancyId,
             ResumeFileId = resumeFile.Id,
             ParseJobStatusId = (int)ParseJobStatusEnum.Pending,
             Attempts = 0,

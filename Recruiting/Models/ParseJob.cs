@@ -7,6 +7,8 @@ public partial class ParseJob
 {
     public int Id { get; set; }
 
+    public int? VacancyId { get; set; }
+
     public int ResumeFileId { get; set; }
 
     public int ParseJobStatusId { get; set; }

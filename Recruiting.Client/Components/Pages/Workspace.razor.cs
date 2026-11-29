@@ -3,6 +3,8 @@ using MudBlazor;
 using Recruiting.Client.Components.Dialogs;
 using Recruiting.Client.Interfaces;
 using Recruiting.Shared.DTOs;
+using Recruiting.Shared.Enums;
+using Recruiting.Shared.Helpers;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -59,6 +61,11 @@ public partial class Workspace
         public string Telegram { get; set; } = "";
         public string Experience { get; set; } = "";
         public string[] Skills { get; set; } = Array.Empty<string>();
+        public decimal? MatchScore { get; set; }
+        public bool IsFromPool => ApplicationId == 0;
+        public NlpResumeResponse? ParsedProfile { get; set; }
+        public string? AnonymizedResumeText { get; set; }
+        public string EducationName { get; set; } = "";
     }
 
     private List<CandModel> _list = new();
@@ -86,14 +93,11 @@ public partial class Workspace
             _references = await DictionaryService.GetBootstrapAsync();
 
             // Динамически заполняем вкладки статусов воронки
-            _statusTabs = new List<(string Key, string Title)> { ("all", "Все") };
-            if (_references?.FunnelStatuses != null)
+            _statusTabs = new List<(string Key, string Title)>
             {
-                foreach (var stage in _references.FunnelStatuses)
-                {
-                    _statusTabs.Add((stage.Id.ToString(), stage.Name));
-                }
-            }
+                ("all", "Все"),
+                (((int)FunnelStatusEnum.New).ToString(), "Новый")
+            };
 
             // 2. Получаем вакансии
             var vacResult = await VacancyService.GetVacanciesAsync(new VacancyFilter { PageSize = 100 });
@@ -137,6 +141,9 @@ public partial class Workspace
     {
         try
         {
+            var currentVacancy = _vacancies.FirstOrDefault(v => v.Id == vacancyId);
+
+            // 1. Текущие отклики по вакансии
             var appsResult = await ApplicationService.GetApplicationsAsync(new ApplicationFilter(
                 VacancyId: vacancyId,
                 CandidateId: null,
@@ -146,24 +153,37 @@ public partial class Workspace
 
             var applications = appsResult?.Items ?? new List<ApplicationDTO>();
             var newCandidatesList = new List<CandModel>();
+            var appliedCandidateIds = new HashSet<int>();
 
             foreach (var app in applications)
             {
+                appliedCandidateIds.Add(app.CandidateId);
                 var candidate = await CandidateService.GetByIdAsync(app.CandidateId);
                 var fullName = candidate != null
                     ? $"{candidate.Surname} {candidate.Name} {candidate.Patronymic}".Trim()
                     : app.CandidateName;
 
-                // Название статуса берем из справочника FunnelStatuses
                 var statusTitle = _references?.FunnelStatuses?.FirstOrDefault(s => s.Id == app.ApplicationStatusId)?.Name
                                   ?? app.ApplicationStatusName;
+
+                decimal? score = app.Score;
+                if (!score.HasValue && currentVacancy != null && candidate != null)
+                {
+                    score = MatchScoringHelper.Calculate(
+                        currentVacancy.Skills.Select(s => (s.SkillName, s.IsRequired)),
+                        currentVacancy.ExperienceYears,
+                        currentVacancy.EducationId,
+                        candidate.Skills.Select(s => s.SkillName),
+                        candidate.ExperienceYears,
+                        candidate.EducationId).TotalScore;
+                }
 
                 newCandidatesList.Add(new CandModel
                 {
                     Id = app.CandidateId,
                     ApplicationId = app.Id,
                     Position = candidate?.PositionName ?? app.VacancyTitle,
-                    Salary = 0,
+                    MatchScore = score,
                     Name = fullName,
                     City = candidate?.CityName ?? "Город не указан",
                     Age = "",
@@ -173,11 +193,62 @@ public partial class Workspace
                     Phone = candidate?.Phone ?? "—",
                     Telegram = candidate?.Email ?? "—",
                     Experience = candidate?.ExperienceYears.HasValue == true ? $"{candidate.ExperienceYears} лет" : "Без опыта",
-                    Skills = candidate?.Skills?.Select(s => s.SkillName).ToArray() ?? Array.Empty<string>()
+                    Skills = candidate?.Skills?.Select(s => s.SkillName).ToArray() ?? Array.Empty<string>(),
+                    ParsedProfile = candidate.ParsedProfile,
+                    AnonymizedResumeText = candidate.AnonymizedResumeText,
+                    EducationName = candidate.EducationName ?? ""
                 });
             }
 
-            _list = newCandidatesList;
+            // 2. Подходящие кандидаты из общей базы (которые ещё не откликнулись)
+            var poolResult = await CandidateService.GetCandidatesAsync(new CandidateFilter(PageSize: 100));
+            var poolCandidates = poolResult?.Items ?? new List<CandidateDTO>();
+
+            foreach (var cand in poolCandidates)
+            {
+                if (appliedCandidateIds.Contains(cand.Id))
+                    continue;
+
+                decimal? score = null;
+                if (currentVacancy != null)
+                {
+                    score = MatchScoringHelper.Calculate(
+                        currentVacancy.Skills.Select(s => (s.SkillName, s.IsRequired)),
+                        currentVacancy.ExperienceYears,
+                        currentVacancy.EducationId,
+                        cand.Skills.Select(s => s.SkillName),
+                        cand.ExperienceYears,
+                        cand.EducationId).TotalScore;
+                }
+
+                var fullName = $"{cand.Surname} {cand.Name} {cand.Patronymic}".Trim();
+                newCandidatesList.Add(new CandModel
+                {
+                    Id = cand.Id,
+                    ApplicationId = 0, // Из общей базы
+                    Position = cand.PositionName ?? "Кандидат из базы",
+                    MatchScore = score,
+                    Name = string.IsNullOrWhiteSpace(fullName) ? $"Кандидат #{cand.Id}" : fullName,
+                    City = cand.CityName ?? "Город не указан",
+                    Age = "",
+                    StatusId = 0,
+                    StatusName = "Из базы",
+                    LastJob = cand.SourceName,
+                    Phone = cand.Phone ?? "—",
+                    Telegram = cand.Email ?? "—",
+                    Experience = cand.ExperienceYears.HasValue ? $"{cand.ExperienceYears} лет" : "Без опыта",
+                    Skills = cand.Skills.Select(s => s.SkillName).ToArray()
+                });
+            }
+
+            // Сортируем: сначала отклики, затем по убыванию процента совпадения
+            _list = newCandidatesList
+                .OrderByDescending(c => !c.IsFromPool)
+                .ThenByDescending(c => c.MatchScore ?? 0m)
+                .ToList();
+            if (_list.FirstOrDefault() != null)
+                await SelectCandidateAsync(_list[0]);
+
             _selectedCandId = _list.FirstOrDefault()?.Id ?? 0;
         }
         catch (Exception ex)
@@ -237,7 +308,53 @@ public partial class Workspace
     }
     private async Task OpenUploadResumeDialog()
     {
+        int? vacId = int.TryParse(_selectedVacId, out var id) ? id : null;
+        var parameters = new DialogParameters<UploadResumeDialog>
+        {
+            { x => x.VacancyId, vacId }
+        };
         var options = new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true, CloseButton = true };
-        await DialogService.ShowAsync<UploadResumeDialog>("Загрузка резюме", options);
+        var dialog = await DialogService.ShowAsync<UploadResumeDialog>("Загрузка резюме", parameters, options);
+        await dialog.Result;
+
+        if (vacId.HasValue)
+        {
+            await LoadCandidatesForVacancyAsync(vacId.Value);
+        }
+    }
+    private async Task InviteFromPoolAsync(CandModel cand)
+    {
+        if (!int.TryParse(_selectedVacId, out var vacId)) return;
+
+        var (success, error, _) = await ApplicationService.CreateApplicationAsync(
+            new CreateApplicationRequest(vacId, cand.Id, (int)Recruiting.Shared.Enums.FunnelStatusEnum.New));
+
+        if (success)
+        {
+            Snackbar.Add($"{cand.Name} добавлен(а) в вакансию", Severity.Success);
+            await LoadCandidatesForVacancyAsync(vacId);
+        }
+        else
+        {
+            Snackbar.Add(error ?? "Ошибка добавления", Severity.Error);
+        }
+    }
+    private async Task SelectCandidateAsync(CandModel c)
+    {
+        _selectedCandId = c.Id;
+        if (c.ParsedProfile == null)
+        {
+            var full = await CandidateService.GetByIdAsync(c.Id);
+            if (full != null)
+            {
+                c.ParsedProfile = full.ParsedProfile;
+                c.AnonymizedResumeText = full.AnonymizedResumeText;
+                c.EducationName = full.EducationName ?? "";
+                if (full.ParsedProfile?.PiiVault?.Age is int age)
+                    c.Age = $"{age} лет";
+                if (full.ParsedProfile?.CandidateProfile?.Compensation.FirstOrDefault()?.AmountMin is int sal)
+                    c.Salary = sal;
+            }
+        }
     }
 }

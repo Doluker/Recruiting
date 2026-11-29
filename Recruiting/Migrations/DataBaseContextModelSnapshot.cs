@@ -54,7 +54,7 @@ namespace Recruiting.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("ActivityLogs", (string)null);
+                    b.ToTable("ActivityLogs");
                 });
 
             modelBuilder.Entity("Recruiting.Models.Application", b =>
@@ -111,7 +111,7 @@ namespace Recruiting.Migrations
 
                     b.HasIndex(new[] { "VacancyId", "ApplicationStatusId" }, "IX_Applications_Vacancy");
 
-                    b.ToTable("Applications", null, t =>
+                    b.ToTable("Applications", t =>
                         {
                             t.HasCheckConstraint("CK_Applications_Score", "(\"Score\" IS NULL) OR ((\"Score\" >= 0) AND (\"Score\" <= 100))");
                         });
@@ -189,7 +189,7 @@ namespace Recruiting.Migrations
 
                     b.HasIndex(new[] { "OwnerId" }, "IX_Candidates_Owner");
 
-                    b.ToTable("Candidates", (string)null);
+                    b.ToTable("Candidates");
                 });
 
             modelBuilder.Entity("Recruiting.Models.CandidateSkill", b =>
@@ -217,7 +217,7 @@ namespace Recruiting.Migrations
 
                     b.HasIndex(new[] { "SkillId" }, "IX_CandidateSkills_Skill");
 
-                    b.ToTable("CandidateSkills", (string)null);
+                    b.ToTable("CandidateSkills");
                 });
 
             modelBuilder.Entity("Recruiting.Models.City", b =>
@@ -236,7 +236,7 @@ namespace Recruiting.Migrations
                     b.HasKey("Id")
                         .HasName("Cities_pkey");
 
-                    b.ToTable("Cities", (string)null);
+                    b.ToTable("Cities");
                 });
 
             modelBuilder.Entity("Recruiting.Models.Currency", b =>
@@ -260,7 +260,7 @@ namespace Recruiting.Migrations
                     b.HasKey("Id")
                         .HasName("Currencies_pkey");
 
-                    b.ToTable("Currencies", (string)null);
+                    b.ToTable("Currencies");
                 });
 
             modelBuilder.Entity("Recruiting.Models.Education", b =>
@@ -279,7 +279,7 @@ namespace Recruiting.Migrations
                     b.HasKey("Id")
                         .HasName("Educations_pkey");
 
-                    b.ToTable("Educations", (string)null);
+                    b.ToTable("Educations");
                 });
 
             modelBuilder.Entity("Recruiting.Models.FunnelStatus", b =>
@@ -298,7 +298,7 @@ namespace Recruiting.Migrations
                     b.HasKey("Id")
                         .HasName("FunnelStatuses_pkey");
 
-                    b.ToTable("FunnelStatuses", (string)null);
+                    b.ToTable("FunnelStatuses");
                 });
 
             modelBuilder.Entity("Recruiting.Models.Letter", b =>
@@ -341,7 +341,7 @@ namespace Recruiting.Migrations
 
                     b.HasIndex(new[] { "ApplicationId" }, "IX_Letters_Application");
 
-                    b.ToTable("Letters", (string)null);
+                    b.ToTable("Letters");
                 });
 
             modelBuilder.Entity("Recruiting.Models.LetterKind", b =>
@@ -360,7 +360,7 @@ namespace Recruiting.Migrations
                     b.HasKey("Id")
                         .HasName("LetterKinds_pkey");
 
-                    b.ToTable("LetterKinds", (string)null);
+                    b.ToTable("LetterKinds");
                 });
 
             modelBuilder.Entity("Recruiting.Models.LetterStatus", b =>
@@ -376,7 +376,7 @@ namespace Recruiting.Migrations
                     b.HasKey("Id")
                         .HasName("LetterStatuses_pkey");
 
-                    b.ToTable("LetterStatuses", (string)null);
+                    b.ToTable("LetterStatuses");
                 });
 
             modelBuilder.Entity("Recruiting.Models.ParseJob", b =>
@@ -411,6 +411,9 @@ namespace Recruiting.Migrations
                     b.Property<DateTime?>("StartedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int?>("VacancyId")
+                        .HasColumnType("integer");
+
                     b.HasKey("Id")
                         .HasName("ParseJobs_pkey");
 
@@ -420,7 +423,7 @@ namespace Recruiting.Migrations
                         .IsUnique()
                         .HasFilter("(\"FinishedAt\" IS NULL)");
 
-                    b.ToTable("ParseJobs", null, t =>
+                    b.ToTable("ParseJobs", t =>
                         {
                             t.HasCheckConstraint("CK_ParseJobs_Attempts", "\"Attempts\" >= 0");
                         });
@@ -431,7 +434,7 @@ namespace Recruiting.Migrations
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer")
-                        .HasDefaultValueSql("nextval('\"ParceJobStatuses_Id_seq\"'::regclass)");
+                        .HasDefaultValueSql("nextval('\"ParseJobStatuses_Id_seq\"'::regclass)");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -441,7 +444,7 @@ namespace Recruiting.Migrations
                     b.HasKey("Id")
                         .HasName("ParseJobStatuses_pkey");
 
-                    b.ToTable("ParseJobStatuses", (string)null);
+                    b.ToTable("ParseJobStatuses");
                 });
 
             modelBuilder.Entity("Recruiting.Models.Payment", b =>
@@ -491,7 +494,7 @@ namespace Recruiting.Migrations
                     b.HasIndex(new[] { "ProviderPaymentId" }, "Payments_ProviderPaymentId_key")
                         .IsUnique();
 
-                    b.ToTable("Payments", (string)null);
+                    b.ToTable("Payments");
                 });
 
             modelBuilder.Entity("Recruiting.Models.PaymentStatus", b =>
@@ -510,7 +513,7 @@ namespace Recruiting.Migrations
                     b.HasKey("Id")
                         .HasName("PaymentStatuses_pkey");
 
-                    b.ToTable("PaymentStatuses", (string)null);
+                    b.ToTable("PaymentStatuses");
 
                     b.HasData(
                         new
@@ -570,7 +573,7 @@ namespace Recruiting.Migrations
                     b.HasKey("Id")
                         .HasName("Plans_pkey");
 
-                    b.ToTable("Plans", (string)null);
+                    b.ToTable("Plans");
                 });
 
             modelBuilder.Entity("Recruiting.Models.Position", b =>
@@ -589,7 +592,7 @@ namespace Recruiting.Migrations
                     b.HasKey("Id")
                         .HasName("Positions_pkey");
 
-                    b.ToTable("Positions", (string)null);
+                    b.ToTable("Positions");
                 });
 
             modelBuilder.Entity("Recruiting.Models.ResumeContentType", b =>
@@ -608,7 +611,7 @@ namespace Recruiting.Migrations
                     b.HasKey("Id")
                         .HasName("ResumeContentTypes_pkey");
 
-                    b.ToTable("ResumeContentTypes", (string)null);
+                    b.ToTable("ResumeContentTypes");
                 });
 
             modelBuilder.Entity("Recruiting.Models.ResumeFile", b =>
@@ -668,7 +671,7 @@ namespace Recruiting.Migrations
                     b.HasIndex(new[] { "OwnerId", "FileHash" }, "ResumeFiles_OwnerId_FileHash_key")
                         .IsUnique();
 
-                    b.ToTable("ResumeFiles", (string)null);
+                    b.ToTable("ResumeFiles");
                 });
 
             modelBuilder.Entity("Recruiting.Models.Role", b =>
@@ -687,7 +690,7 @@ namespace Recruiting.Migrations
                     b.HasKey("Id")
                         .HasName("Roles_pkey");
 
-                    b.ToTable("Roles", (string)null);
+                    b.ToTable("Roles");
                 });
 
             modelBuilder.Entity("Recruiting.Models.Skill", b =>
@@ -706,7 +709,7 @@ namespace Recruiting.Migrations
                     b.HasKey("Id")
                         .HasName("Skills_pkey");
 
-                    b.ToTable("Skills", (string)null);
+                    b.ToTable("Skills");
                 });
 
             modelBuilder.Entity("Recruiting.Models.Source", b =>
@@ -725,7 +728,7 @@ namespace Recruiting.Migrations
                     b.HasKey("Id")
                         .HasName("Sources_pkey");
 
-                    b.ToTable("Sources", (string)null);
+                    b.ToTable("Sources");
                 });
 
             modelBuilder.Entity("Recruiting.Models.StatusHistory", b =>
@@ -794,7 +797,7 @@ namespace Recruiting.Migrations
                     b.HasIndex(new[] { "UserId" }, "UQ_Subscriptions_UserId")
                         .IsUnique();
 
-                    b.ToTable("Subscriptions", (string)null);
+                    b.ToTable("Subscriptions");
                 });
 
             modelBuilder.Entity("Recruiting.Models.User", b =>
@@ -835,7 +838,7 @@ namespace Recruiting.Migrations
 
                     b.HasIndex("RoleId");
 
-                    b.ToTable("Users", (string)null);
+                    b.ToTable("Users");
                 });
 
             modelBuilder.Entity("Recruiting.Models.UserSetting", b =>
@@ -861,7 +864,7 @@ namespace Recruiting.Migrations
                     b.HasIndex(new[] { "UserId" }, "UQ_UserSettings_UserId")
                         .IsUnique();
 
-                    b.ToTable("UserSettings", (string)null);
+                    b.ToTable("UserSettings");
                 });
 
             modelBuilder.Entity("Recruiting.Models.Vacancy", b =>
@@ -934,7 +937,7 @@ namespace Recruiting.Migrations
                     b.HasIndex(new[] { "OwnerId", "SourceId", "ExternalId" }, "Vacancies_OwnerId_SourceId_ExternalId_key")
                         .IsUnique();
 
-                    b.ToTable("Vacancies", null, t =>
+                    b.ToTable("Vacancies", t =>
                         {
                             t.HasCheckConstraint("CK_Vacancies_Salary", "(\"SalaryFrom\" IS NULL) OR (\"SalaryTo\" IS NULL) OR (\"SalaryFrom\" <= \"SalaryTo\")");
                         });
@@ -965,7 +968,7 @@ namespace Recruiting.Migrations
                     b.HasIndex(new[] { "VacancyId", "SkillId" }, "VacancySkills_VacancyId_SkillId_key")
                         .IsUnique();
 
-                    b.ToTable("VacancySkills", (string)null);
+                    b.ToTable("VacancySkills");
                 });
 
             modelBuilder.Entity("Recruiting.Models.VacancyStatus", b =>
@@ -984,7 +987,7 @@ namespace Recruiting.Migrations
                     b.HasKey("Id")
                         .HasName("VacancyStatuses_pkey");
 
-                    b.ToTable("VacancyStatuses", (string)null);
+                    b.ToTable("VacancyStatuses");
                 });
 
             modelBuilder.Entity("Recruiting.Models.ActivityLog", b =>

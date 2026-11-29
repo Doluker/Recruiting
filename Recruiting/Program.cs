@@ -5,6 +5,8 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Minio;
 using MudBlazor.Services;
 using Recruiting.Background;
+using Recruiting.Client.Interfaces;
+using Recruiting.Client.Services;
 using Recruiting.Components;
 using Recruiting.Interfaces;
 using Recruiting.Models;
@@ -59,6 +61,13 @@ builder.Services.AddScoped<IApplicationService, ApplicationService>();
 builder.Services.AddScoped<IStorageService, MinioStorageService>();
 builder.Services.AddScoped<IResumeService, ResumeService>();
 builder.Services.AddSingleton<IPdfTextExtractor, PdfTextExtractor>();
+builder.Services.Configure<NlpOptions>(builder.Configuration.GetSection(NlpOptions.SectionName));
+builder.Services.AddHttpClient<INlpService, NlpService>((sp, client) =>
+{
+    var options = builder.Configuration.GetSection(NlpOptions.SectionName).Get<NlpOptions>() ?? new();
+    client.BaseAddress = new Uri(options.BaseUrl);
+    client.Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds);
+});
 
 // Воркеры
 builder.Services.AddHostedService<ResumeParsingWorker>();

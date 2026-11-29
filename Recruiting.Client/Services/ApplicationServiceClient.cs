@@ -34,5 +34,16 @@ namespace Recruiting.Client.Services
             var err = await response.Content.ReadFromJsonAsync<ApiError>();
             return (false, err?.Message ?? "Ошибка изменения этапа");
         }
+        public async Task<(bool Success, string? Error, int? Id)> CreateApplicationAsync(CreateApplicationRequest request)
+        {
+            var response = await _http.PostAsJsonAsync("api/applications", request);
+            if (response.IsSuccessStatusCode)
+            {
+                var res = await response.Content.ReadFromJsonAsync<OperationResult>();
+                return (true, null, res?.EntityId);
+            }
+            var err = await response.Content.ReadFromJsonAsync<ApiError>();
+            return (false, err?.Message ?? "Ошибка создания отклика", null);
+        }
     }
 }

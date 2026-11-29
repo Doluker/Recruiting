@@ -93,6 +93,17 @@ public static class DictionarySeeder
             new() { Id = (int)ResumeContentTypeEnum.Docx, Name = "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }
         }, s => s.Id);
 
+        await Seed(db.Educations, new List<Education>
+        {
+            new() { Id = 1, Name = "Среднее" },
+            new() { Id = 2, Name = "Среднее специальное" },
+            new() { Id = 3, Name = "Неоконченное высшее" },
+            new() { Id = 4, Name = "Высшее" },
+            new() { Id = 5, Name = "Бакалавр" },
+            new() { Id = 6, Name = "Магистр" },
+            new() { Id = 7, Name = "Аспирантура / PhD" }
+        }, e => e.Id);
+
         // ── Тарифы: без enum'а (цены и лимиты меняются) ─────────────────
         await Seed(db.Plans, new List<Plan>
         {

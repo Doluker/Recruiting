@@ -13,7 +13,7 @@ namespace Recruiting.Client.Services
         {
             _http = http;
         }
-        public async Task<(UploadResumeResponse? Response, string? Error)> UploadResumeAsync(IBrowserFile file)
+        public async Task<(UploadResumeResponse? Response, string? Error)> UploadResumeAsync(IBrowserFile file, int? vacancyId = null)
         {
             try
             {
