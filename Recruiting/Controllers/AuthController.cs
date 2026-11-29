@@ -71,6 +71,37 @@ public class AuthController : ControllerBase
             return BadRequest(new ApiError("CHANGE_PASSWORD_FAILED", error ?? "Ошибка смены пароля"));
         return Ok(new OperationResult(true, "Пароль успешно изменён"));
     }
+
+    [HttpPost("avatar")]
+    [Authorize]
+    [Consumes("multipart/form-data")]
+    public async Task<IActionResult> UploadAvatar(IFormFile file, CancellationToken ct)
+    {
+        var (success, error, url) = await _authService.UploadAvatarAsync(file, ct);
+        if (!success)
+            return BadRequest(new ApiError("AVATAR_UPLOAD_FAILED", error ?? "Ошибка загрузки аватарки"));
+        return Ok(new { avatarUrl = url });
+    }
+
+    [HttpGet("avatar/{userId:int}")]
+    [AllowAnonymous]
+    public async Task<IActionResult> GetAvatar(int userId, CancellationToken ct)
+    {
+        var result = await _authService.GetAvatarAsync(userId, ct);
+        if (result == null || result.Value.Stream == null)
+            return NotFound();
+        return File(result.Value.Stream, result.Value.ContentType);
+    }
+
+    [HttpDelete("avatar")]
+    [Authorize]
+    public async Task<IActionResult> DeleteAvatar(CancellationToken ct)
+    {
+        var ok = await _authService.DeleteAvatarAsync(ct);
+        if (!ok)
+            return BadRequest(new ApiError("AVATAR_DELETE_FAILED", "Не удалось удалить аватарку"));
+        return Ok();
+    }
     [HttpGet("users")]
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> GetUsers([FromServices] Recruiting.Models.DataBaseContext db)

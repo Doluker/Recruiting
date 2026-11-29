@@ -29,7 +29,7 @@ namespace Recruiting.Client.Services
                     }
                 }
                 var error = await response.Content.ReadFromJsonAsync<ApiError>();
-                return (false, error?.Message ?? "Неверный логин или пароль");
+                return (false, error?.Message ?? "РќРµРІРµСЂРЅС‹Р№ Р»РѕРіРёРЅ РёР»Рё РїР°СЂРѕР»СЊ");
             }
             catch (Exception ex)
             {
@@ -51,7 +51,7 @@ namespace Recruiting.Client.Services
                     }
                 }
                 var error = await response.Content.ReadFromJsonAsync<ApiError>();
-                return (false, error?.Message ?? "Ошибка регистрации");
+                return (false, error?.Message ?? "РћС€РёР±РєР° СЂРµРіРёСЃС‚СЂР°С†РёРё");
             }
             catch (Exception ex)
             {
@@ -85,7 +85,56 @@ namespace Recruiting.Client.Services
             var response = await _http.PostAsJsonAsync("api/auth/change-password", request);
             if (response.IsSuccessStatusCode) return (true, null);
             var err = await response.Content.ReadFromJsonAsync<ApiError>();
-            return (false, err?.Message ?? "Ошибка смены пароля");
+            return (false, err?.Message ?? "РћС€РёР±РєР° СЃРјРµРЅС‹ РїР°СЂРѕР»СЏ");
+        }
+
+        public async Task<UserProfileDTO?> GetProfileAsync()
+        {
+            try
+            {
+                return await _http.GetFromJsonAsync<UserProfileDTO>("api/auth/me");
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        public async Task<(bool Success, string? Error)> UploadAvatarAsync(Microsoft.AspNetCore.Components.Forms.IBrowserFile file)
+        {
+            try
+            {
+                using var content = new MultipartFormDataContent();
+                var stream = file.OpenReadStream(5 * 1024 * 1024);
+                var fileContent = new StreamContent(stream);
+                fileContent.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(file.ContentType);
+                content.Add(fileContent, "file", file.Name);
+
+                var response = await _http.PostAsync("api/auth/avatar", content);
+                if (response.IsSuccessStatusCode) return (true, null);
+                var err = await response.Content.ReadFromJsonAsync<ApiError>();
+                return (false, err?.Message ?? "РћС€РёР±РєР° Р·Р°РіСЂСѓР·РєРё Р°РІР°С‚Р°СЂРєРё");
+            }
+            catch (Exception ex)
+            {
+                return (false, ex.Message);
+            }
+        }
+
+        public event Action<string?>? OnAvatarChanged;
+        public void NotifyAvatarChanged(string? avatarUrl) => OnAvatarChanged?.Invoke(avatarUrl);
+
+        public async Task<bool> DeleteAvatarAsync()
+        {
+            try
+            {
+                var response = await _http.DeleteAsync("api/auth/avatar");
+                return response.IsSuccessStatusCode;
+            }
+            catch
+            {
+                return false;
+            }
         }
     }
 }

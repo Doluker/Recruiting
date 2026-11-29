@@ -4,10 +4,36 @@ using System.Threading.Tasks;
 
 namespace Recruiting.Client.Components.Layout
 {
-    public partial class MainLayout
+    public partial class MainLayout : IDisposable
     {
         private bool _isDarkMode = false;
         private bool _profileMenuOpen = false;
+        private string? _avatarUrl;
+
+        protected override async Task OnInitializedAsync()
+        {
+            AuthClient.OnAvatarChanged += HandleAvatarChanged;
+            try
+            {
+                var profile = await AuthClient.GetProfileAsync();
+                _avatarUrl = profile?.AvatarUrl;
+            }
+            catch
+            {
+                // Ignore if unauthenticated or profile fetch fails
+            }
+        }
+
+        private void HandleAvatarChanged(string? avatarUrl)
+        {
+            _avatarUrl = avatarUrl;
+            InvokeAsync(StateHasChanged);
+        }
+
+        public void Dispose()
+        {
+            AuthClient.OnAvatarChanged -= HandleAvatarChanged;
+        }
 
         private void ToggleProfileMenu() => _profileMenuOpen = !_profileMenuOpen;
         private void CloseProfileMenu() => _profileMenuOpen = false;
