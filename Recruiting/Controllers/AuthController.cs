@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Recruiting.Interfaces;
@@ -60,6 +60,16 @@ public class AuthController : ControllerBase
         }
 
         return Ok(profile);
+    }
+
+    [HttpPost("change-password")]
+    [Authorize]
+    public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordRequest request)
+    {
+        var (success, error) = await _authService.ChangePasswordAsync(request);
+        if (!success)
+            return BadRequest(new ApiError("CHANGE_PASSWORD_FAILED", error ?? "Ошибка смены пароля"));
+        return Ok(new OperationResult(true, "Пароль успешно изменён"));
     }
     [HttpGet("users")]
     [Authorize(Roles = "Admin")]

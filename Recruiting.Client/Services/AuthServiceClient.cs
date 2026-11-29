@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.Components.Authorization;
 using Recruiting.Client.Interfaces;
 using Recruiting.Shared.DTOs;
 using System.Net.Http.Json;
@@ -78,6 +78,14 @@ namespace Recruiting.Client.Services
         {
             var response = await _http.PutAsync($"api/auth/users/{userId}/role?roleId={roleId}", null);
             return response.IsSuccessStatusCode;
+        }
+
+        public async Task<(bool Success, string? Error)> ChangePasswordAsync(ChangePasswordRequest request)
+        {
+            var response = await _http.PostAsJsonAsync("api/auth/change-password", request);
+            if (response.IsSuccessStatusCode) return (true, null);
+            var err = await response.Content.ReadFromJsonAsync<ApiError>();
+            return (false, err?.Message ?? "Ошибка смены пароля");
         }
     }
 }

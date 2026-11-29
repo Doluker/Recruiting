@@ -1,4 +1,4 @@
-﻿using System.Security.Claims;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
@@ -106,6 +106,26 @@ public class AuthService : IAuthService
             user.IsActive,
             user.CreatedAt
         );
+    }
+
+    public async Task<(bool Success, string? Error)> ChangePasswordAsync(ChangePasswordRequest request)
+    {
+        if (!_currentUser.UserId.HasValue)
+            return (false, "Пользователь не авторизован");
+
+        if (string.IsNullOrWhiteSpace(request.NewPassword) || request.NewPassword.Length < 6)
+            return (false, "Новый пароль должен содержать минимум 6 символов");
+
+        var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == _currentUser.UserId.Value);
+        if (user == null)
+            return (false, "Пользователь не найден");
+
+        if (!BCrypt.Net.BCrypt.Verify(request.OldPassword, user.PasswordHash))
+            return (false, "Текущий пароль указан неверно");
+
+        user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.NewPassword);
+        await _db.SaveChangesAsync();
+        return (true, null);
     }
 
     private async Task SignInUserAsync(int userId, string userName, string email, string roleName)

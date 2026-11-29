@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Recruiting.Interfaces;
 using Recruiting.Shared.DTOs;
@@ -38,5 +38,12 @@ public class ResumesController : ControllerBase
     {
         var (stream, contentType, fileName) = await _resumeService.DownloadResumeFileAsync(id, ct);
         return File(stream, contentType, fileName);
+    }
+
+    [HttpGet("stats")]
+    public async Task<ActionResult<ResumeQueueStatsDTO>> GetStats(CancellationToken ct)
+    {
+        var stats = await _resumeService.GetQueueStatsAsync(ct);
+        return Ok(stats);
     }
 }
