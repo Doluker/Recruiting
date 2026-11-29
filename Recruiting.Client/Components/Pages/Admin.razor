@@ -1,8 +1,8 @@
-@page "/admin"
+﻿@page "/admin"
 @attribute [Authorize(Roles = "Admin")]
 @rendermode InteractiveWebAssembly
 
-<PageTitle>Администрирование — RecruitFlow</PageTitle>
+<PageTitle>РђРґРјРёРЅРёСЃС‚СЂРёСЂРѕРІР°РЅРёРµ вЂ” RecruitFlow</PageTitle>
 
 <div class="admin-view-wrap">
 
@@ -14,13 +14,13 @@
     }
     else
     {
-        <!-- Реальные KPI метрики -->
+        <!-- Р РµР°Р»СЊРЅС‹Рµ KPI РјРµС‚СЂРёРєРё -->
         <div class="admin-metrics-grid">
             <div class="metric-card metric-card-primary">
                 <div class="metric-info">
-                    <div class="metric-title">ВАКАНСИЙ В БАЗЕ</div>
+                    <div class="metric-title">Р’РђРљРђРќРЎРР™ Р’ Р‘РђР—Р•</div>
                     <div class="metric-count">@_vacancies.Count</div>
-                    <div class="metric-hint">@_vacancies.Count(v => v.VacancyStatusName == "Open" || v.VacancyStatusId == 1) открытых позиций</div>
+                    <div class="metric-hint">@_vacancies.Count(v => v.VacancyStatusName == "Open" || v.VacancyStatusId == 1) РѕС‚РєСЂС‹С‚С‹С… РїРѕР·РёС†РёР№</div>
                 </div>
                 <div class="metric-icon-wrap">
                     <MudIcon Icon="@Icons.Material.Outlined.WorkOutline" />
@@ -29,9 +29,9 @@
 
             <div class="metric-card metric-card-sage">
                 <div class="metric-info">
-                    <div class="metric-title">КАНДИДАТОВ В РЕЕСТРЕ</div>
+                    <div class="metric-title">РљРђРќР”РР”РђРўРћР’ Р’ Р Р•Р•РЎРўР Р•</div>
                     <div class="metric-count">@_candidates.Count</div>
-                    <div class="metric-hint">Все соискатели в системе</div>
+                    <div class="metric-hint">Р’СЃРµ СЃРѕРёСЃРєР°С‚РµР»Рё РІ СЃРёСЃС‚РµРјРµ</div>
                 </div>
                 <div class="metric-icon-wrap">
                     <MudIcon Icon="@Icons.Material.Outlined.PeopleOutline" />
@@ -40,9 +40,9 @@
 
             <div class="metric-card metric-card-terracotta">
                 <div class="metric-info">
-                    <div class="metric-title">ОТКЛИКОВ В ВОРОНКЕ</div>
+                    <div class="metric-title">РћРўРљР›РРљРћР’ Р’ Р’РћР РћРќРљР•</div>
                     <div class="metric-count">@_applications.Count</div>
-                    <div class="metric-hint">Активные процессы рассмотрения</div>
+                    <div class="metric-hint">РђРєС‚РёРІРЅС‹Рµ РїСЂРѕС†РµСЃСЃС‹ СЂР°СЃСЃРјРѕС‚СЂРµРЅРёСЏ</div>
                 </div>
                 <div class="metric-icon-wrap">
                     <MudIcon Icon="@Icons.Material.Outlined.FilterAlt" />
@@ -51,9 +51,9 @@
 
             <div class="metric-card metric-card-neutral">
                 <div class="metric-info">
-                    <div class="metric-title">СПРАВОЧНИКИ СИСТЕМЫ</div>
+                    <div class="metric-title">РЎРџР РђР’РћР§РќРРљР РЎРРЎРўР•РњР«</div>
                     <div class="metric-count">@_skills.Count</div>
-                    <div class="metric-hint">@_cities.Count локаций • @_positions.Count должностей</div>
+                    <div class="metric-hint">@_cities.Count Р»РѕРєР°С†РёР№ вЂў @_positions.Count РґРѕР»Р¶РЅРѕСЃС‚РµР№</div>
                 </div>
                 <div class="metric-icon-wrap">
                     <MudIcon Icon="@Icons.Material.Outlined.AccountTree" />
@@ -61,23 +61,23 @@
             </div>
         </div>
 
-        <!-- Основная панель с реальными вкладками -->
+        <!-- РћСЃРЅРѕРІРЅР°СЏ РїР°РЅРµР»СЊ СЃ СЂРµР°Р»СЊРЅС‹РјРё РІРєР»Р°РґРєР°РјРё -->
         <div class="admin-shell">
             <MudTabs Elevation="0" Rounded="false" Color="Color.Transparent" ApplyEffectsToContainer="false">
 
-                <!-- Вкладка 1: Справочники -->
-                <MudTabPanel Text="Справочники" Icon="@Icons.Material.Outlined.AutoStories">
+                <!-- Р’РєР»Р°РґРєР° 1: РЎРїСЂР°РІРѕС‡РЅРёРєРё -->
+                <MudTabPanel Text="РЎРїСЂР°РІРѕС‡РЅРёРєРё" Icon="@Icons.Material.Outlined.AutoStories">
                     <div class="pa-6">
                         <MudTabs Elevation="0" Rounded="true" Color="Color.Transparent">
-                            <MudTabPanel Text="@($"Пользователи и роли ({_users.Count})")">
+                            <MudTabPanel Text="@($"РџРѕР»СЊР·РѕРІР°С‚РµР»Рё Рё СЂРѕР»Рё ({_users.Count})")">
                                 <div class="pt-4">
                                     <MudTable Items="_users" Dense="true" Hover="true" Elevation="0" Outlined="true">
                                         <HeaderContent>
-                                            <MudTh Style="font-weight: 700;">Сотрудник</MudTh>
+                                            <MudTh Style="font-weight: 700;">РЎРѕС‚СЂСѓРґРЅРёРє</MudTh>
                                             <MudTh Style="font-weight: 700;">Email</MudTh>
-                                            <MudTh Style="font-weight: 700;">Текущая роль</MudTh>
-                                            <MudTh Style="font-weight: 700;">Статус</MudTh>
-                                            <MudTh Style="font-weight: 700; text-align: right;">Действие</MudTh>
+                                            <MudTh Style="font-weight: 700;">РўРµРєСѓС‰Р°СЏ СЂРѕР»СЊ</MudTh>
+                                            <MudTh Style="font-weight: 700;">РЎС‚Р°С‚СѓСЃ</MudTh>
+                                            <MudTh Style="font-weight: 700; text-align: right;">Р”РµР№СЃС‚РІРёРµ</MudTh>
                                         </HeaderContent>
                                         <RowTemplate>
                                             <MudTd Style="font-weight: 600;">@context.UserName</MudTd>
@@ -88,11 +88,11 @@
                                                 </span>
                                             </MudTd>
                                             <MudTd>
-                                                <span class="badge-tag badge-tag-active">Активен</span>
+                                                <span class="badge-tag badge-tag-active">РђРєС‚РёРІРµРЅ</span>
                                             </MudTd>
                                             <MudTd Style="text-align: right;">
                                                 <button type="button" class="btn-secondary-action" @onclick="() => ToggleUserRoleAsync(context)">
-                                                    @(context.RoleName == "Admin" ? "Сделать HR" : "Назначить Админом")
+                                                    @(context.RoleName == "Admin" ? "РЎРґРµР»Р°С‚СЊ HR" : "РќР°Р·РЅР°С‡РёС‚СЊ РђРґРјРёРЅРѕРј")
                                                 </button>
                                             </MudTd>
                                         </RowTemplate>
@@ -101,34 +101,34 @@
                             </MudTabPanel>
 
 
-                            <!-- Навыки -->
-                            <MudTabPanel Text="@($"Навыки ({_skills.Count})")">
+                            <!-- РќР°РІС‹РєРё -->
+                            <MudTabPanel Text="@($"РќР°РІС‹РєРё ({_skills.Count})")">
                                 <div class="pt-4">
                                     <div class="section-toolbar">
                                         <div class="search-box-wrap">
                                             <MudIcon Icon="@Icons.Material.Outlined.Search" Size="Size.Small" Color="Color.Secondary" />
-                                            <input type="text" @bind="_skillSearch" @bind:event="oninput" placeholder="Поиск навыка..." class="search-input-bare" />
+                                            <input type="text" @bind="_skillSearch" @bind:event="oninput" placeholder="РџРѕРёСЃРє РЅР°РІС‹РєР°..." class="search-input-bare" />
                                         </div>
                                         <button type="button" class="btn-add-action" @onclick="OpenAddSkillDialogAsync">
                                             <MudIcon Icon="@Icons.Material.Filled.Add" Size="Size.Small" />
-                                            <span>Добавить навык</span>
+                                            <span>Р”РѕР±Р°РІРёС‚СЊ РЅР°РІС‹Рє</span>
                                         </button>
                                     </div>
 
                                     <MudTable Items="FilteredSkills" Dense="true" Hover="true" Elevation="0" Outlined="true">
                                         <HeaderContent>
                                             <MudTh Style="width: 80px; font-weight: 700;">ID</MudTh>
-                                            <MudTh Style="font-weight: 700;">Название компетенции</MudTh>
-                                            <MudTh Style="width: 140px; font-weight: 700;">Тип</MudTh>
-                                            <MudTh Style="width: 100px; text-align: right; font-weight: 700;">Действия</MudTh>
+                                            <MudTh Style="font-weight: 700;">РќР°Р·РІР°РЅРёРµ РєРѕРјРїРµС‚РµРЅС†РёРё</MudTh>
+                                            <MudTh Style="width: 140px; font-weight: 700;">РўРёРї</MudTh>
+                                            <MudTh Style="width: 100px; text-align: right; font-weight: 700;">Р”РµР№СЃС‚РІРёСЏ</MudTh>
                                         </HeaderContent>
                                         <RowTemplate>
                                             <MudTd>#@context.Id</MudTd>
                                             <MudTd Style="font-weight: 600; color: var(--text-primary);">@context.Name</MudTd>
                                             <MudTd><span class="badge-tag badge-tag-skill">Hard Skill</span></MudTd>
                                             <MudTd Style="text-align: right;">
-                                                <MudIconButton Icon="@Icons.Material.Outlined.Edit" Size="Size.Small" Color="Color.Default" OnClick="() => OpenEditSkillDialogAsync(context)" Title="Редактировать" />
-                                                <MudIconButton Icon="@Icons.Material.Outlined.DeleteOutline" Size="Size.Small" Color="Color.Error" OnClick="() => DeleteSkillAsync(context)" Title="Удалить" />
+                                                <MudIconButton Icon="@Icons.Material.Outlined.Edit" Size="Size.Small" Color="Color.Default" OnClick="() => OpenEditSkillDialogAsync(context)" Title="Р РµРґР°РєС‚РёСЂРѕРІР°С‚СЊ" />
+                                                <MudIconButton Icon="@Icons.Material.Outlined.DeleteOutline" Size="Size.Small" Color="Color.Error" OnClick="() => DeleteSkillAsync(context)" Title="РЈРґР°Р»РёС‚СЊ" />
                                             </MudTd>
                                         </RowTemplate>
                                         <PagerContent>
@@ -138,24 +138,24 @@
                                 </div>
                             </MudTabPanel>
 
-                            <!-- Города -->
-                            <MudTabPanel Text="@($"Города ({_cities.Count})")">
+                            <!-- Р“РѕСЂРѕРґР° -->
+                            <MudTabPanel Text="@($"Р“РѕСЂРѕРґР° ({_cities.Count})")">
                                 <div class="pt-4">
                                     <div class="section-toolbar">
                                         <div class="search-box-wrap">
                                             <MudIcon Icon="@Icons.Material.Outlined.Search" Size="Size.Small" Color="Color.Secondary" />
-                                            <input type="text" @bind="_citySearch" @bind:event="oninput" placeholder="Поиск города..." class="search-input-bare" />
+                                            <input type="text" @bind="_citySearch" @bind:event="oninput" placeholder="РџРѕРёСЃРє РіРѕСЂРѕРґР°..." class="search-input-bare" />
                                         </div>
                                         <button type="button" class="btn-add-action" @onclick="OpenAddCityDialogAsync">
                                             <MudIcon Icon="@Icons.Material.Filled.Add" Size="Size.Small" />
-                                            <span>Добавить город</span>
+                                            <span>Р”РѕР±Р°РІРёС‚СЊ РіРѕСЂРѕРґ</span>
                                         </button>
                                     </div>
 
                                     <MudTable Items="FilteredCities" Dense="true" Hover="true" Elevation="0" Outlined="true">
                                         <HeaderContent>
                                             <MudTh Style="width: 80px; font-weight: 700;">ID</MudTh>
-                                            <MudTh Style="font-weight: 700;">Город / Локация</MudTh>
+                                            <MudTh Style="font-weight: 700;">Р“РѕСЂРѕРґ / Р›РѕРєР°С†РёСЏ</MudTh>
                                         </HeaderContent>
                                         <RowTemplate>
                                             <MudTd>#@context.Id</MudTd>
@@ -168,24 +168,24 @@
                                 </div>
                             </MudTabPanel>
 
-                            <!-- Должности -->
-                            <MudTabPanel Text="@($"Должности ({_positions.Count})")">
+                            <!-- Р”РѕР»Р¶РЅРѕСЃС‚Рё -->
+                            <MudTabPanel Text="@($"Р”РѕР»Р¶РЅРѕСЃС‚Рё ({_positions.Count})")">
                                 <div class="pt-4">
                                     <div class="section-toolbar">
                                         <div class="search-box-wrap">
                                             <MudIcon Icon="@Icons.Material.Outlined.Search" Size="Size.Small" Color="Color.Secondary" />
-                                            <input type="text" @bind="_positionSearch" @bind:event="oninput" placeholder="Поиск должности..." class="search-input-bare" />
+                                            <input type="text" @bind="_positionSearch" @bind:event="oninput" placeholder="РџРѕРёСЃРє РґРѕР»Р¶РЅРѕСЃС‚Рё..." class="search-input-bare" />
                                         </div>
                                         <button type="button" class="btn-add-action" @onclick="OpenAddPositionDialogAsync">
                                             <MudIcon Icon="@Icons.Material.Filled.Add" Size="Size.Small" />
-                                            <span>Добавить должность</span>
+                                            <span>Р”РѕР±Р°РІРёС‚СЊ РґРѕР»Р¶РЅРѕСЃС‚СЊ</span>
                                         </button>
                                     </div>
 
                                     <MudTable Items="FilteredPositions" Dense="true" Hover="true" Elevation="0" Outlined="true">
                                         <HeaderContent>
                                             <MudTh Style="width: 80px; font-weight: 700;">ID</MudTh>
-                                            <MudTh Style="font-weight: 700;">Название должности</MudTh>
+                                            <MudTh Style="font-weight: 700;">РќР°Р·РІР°РЅРёРµ РґРѕР»Р¶РЅРѕСЃС‚Рё</MudTh>
                                         </HeaderContent>
                                         <RowTemplate>
                                             <MudTd>#@context.Id</MudTd>
@@ -198,17 +198,17 @@
                                 </div>
                             </MudTabPanel>
 
-                            <!-- Воронка -->
-                            <MudTabPanel Text="@($"Воронка ({FunnelStatuses.Count})")">
+                            <!-- Р’РѕСЂРѕРЅРєР° -->
+                            <MudTabPanel Text="@($"Р’РѕСЂРѕРЅРєР° ({FunnelStatuses.Count})")">
                                 <div class="pt-4">
                                     <MudTable Items="FunnelStatuses" Dense="true" Hover="true" Elevation="0" Outlined="true">
                                         <HeaderContent>
-                                            <MudTh Style="width: 100px; font-weight: 700;">Порядок</MudTh>
-                                            <MudTh Style="font-weight: 700;">Этап воронки</MudTh>
-                                            <MudTh Style="width: 180px; font-weight: 700;">Отображение</MudTh>
+                                            <MudTh Style="width: 100px; font-weight: 700;">РџРѕСЂСЏРґРѕРє</MudTh>
+                                            <MudTh Style="font-weight: 700;">Р­С‚Р°Рї РІРѕСЂРѕРЅРєРё</MudTh>
+                                            <MudTh Style="width: 180px; font-weight: 700;">РћС‚РѕР±СЂР°Р¶РµРЅРёРµ</MudTh>
                                         </HeaderContent>
                                         <RowTemplate>
-                                            <MudTd>Этап @context.Id</MudTd>
+                                            <MudTd>Р­С‚Р°Рї @context.Id</MudTd>
                                             <MudTd Style="font-weight: 600;">@context.Name</MudTd>
                                             <MudTd><span class="badge-tag badge-tag-funnel">@context.Name</span></MudTd>
                                         </RowTemplate>
@@ -219,41 +219,37 @@
                     </div>
                 </MudTabPanel>
 
-                <!-- Вкладка 2: Реальные Вакансии -->
-                <MudTabPanel Text="@($"Вакансии ({_vacancies.Count})")" Icon="@Icons.Material.Outlined.WorkOutline">
+                <!-- Р’РєР»Р°РґРєР° 2: Р РµР°Р»СЊРЅС‹Рµ Р’Р°РєР°РЅСЃРёРё -->
+                <MudTabPanel Text="@($"Р’Р°РєР°РЅСЃРёРё ({_vacancies.Count})")" Icon="@Icons.Material.Outlined.WorkOutline">
                     <div class="pa-6">
                         <div class="section-toolbar">
                             <div class="search-box-wrap">
                                 <MudIcon Icon="@Icons.Material.Outlined.Search" Size="Size.Small" Color="Color.Secondary" />
-                                <input type="text" @bind="_vacancySearch" @bind:event="oninput" placeholder="Поиск по названию или городу..." class="search-input-bare" />
+                                <input type="text" @bind="_vacancySearch" @bind:event="oninput" placeholder="РџРѕРёСЃРє РїРѕ РЅР°Р·РІР°РЅРёСЋ РёР»Рё РіРѕСЂРѕРґСѓ..." class="search-input-bare" />
                             </div>
-                            <a href="vacancies/new" class="btn-add-action">
-                                <MudIcon Icon="@Icons.Material.Filled.Add" Size="Size.Small" />
-                                <span>Создать вакансию</span>
-                            </a>
                         </div>
 
                         <MudTable Items="FilteredVacancies" Dense="true" Hover="true" Elevation="0" Outlined="true">
                             <HeaderContent>
                                 <MudTh Style="width: 70px; font-weight: 700;">ID</MudTh>
-                                <MudTh Style="font-weight: 700;">Название вакансии</MudTh>
-                                <MudTh Style="font-weight: 700;">Город</MudTh>
-                                <MudTh Style="font-weight: 700;">Зарплатная вилка</MudTh>
-                                <MudTh Style="font-weight: 700;">Статус</MudTh>
-                                <MudTh Style="font-weight: 700;">Откликов</MudTh>
+                                <MudTh Style="font-weight: 700;">РќР°Р·РІР°РЅРёРµ РІР°РєР°РЅСЃРёРё</MudTh>
+                                <MudTh Style="font-weight: 700;">Р“РѕСЂРѕРґ</MudTh>
+                                <MudTh Style="font-weight: 700;">Р—Р°СЂРїР»Р°С‚РЅР°СЏ РІРёР»РєР°</MudTh>
+                                <MudTh Style="font-weight: 700;">РЎС‚Р°С‚СѓСЃ</MudTh>
+                                <MudTh Style="font-weight: 700;">РћС‚РєР»РёРєРѕРІ</MudTh>
                             </HeaderContent>
                             <RowTemplate>
                                 <MudTd>#@context.Id</MudTd>
                                 <MudTd Style="font-weight: 600; color: var(--text-primary);">@context.Title</MudTd>
-                                <MudTd>@(context.CityName ?? "Удаленно")</MudTd>
+                                <MudTd>@(context.CityName ?? "РЈРґР°Р»РµРЅРЅРѕ")</MudTd>
                                 <MudTd>
                                     @if (context.SalaryFrom.HasValue || context.SalaryTo.HasValue)
                                     {
-                                        <span>@($"{context.SalaryFrom:N0} — {context.SalaryTo:N0} ₽")</span>
+                                        <span>@($"{context.SalaryFrom:N0} вЂ” {context.SalaryTo:N0} в‚Ѕ")</span>
                                     }
                                     else
                                     {
-                                        <span style="color: var(--text-muted);">Не указана</span>
+                                        <span style="color: var(--text-muted);">РќРµ СѓРєР°Р·Р°РЅР°</span>
                                     }
                                 </MudTd>
                                 <MudTd>
@@ -268,37 +264,37 @@
                     </div>
                 </MudTabPanel>
 
-                <!-- Вкладка 3: Реальные Кандидаты -->
-                <MudTabPanel Text="@($"Кандидаты ({_candidates.Count})")" Icon="@Icons.Material.Outlined.PeopleOutline">
+                <!-- Р’РєР»Р°РґРєР° 3: Р РµР°Р»СЊРЅС‹Рµ РљР°РЅРґРёРґР°С‚С‹ -->
+                <MudTabPanel Text="@($"РљР°РЅРґРёРґР°С‚С‹ ({_candidates.Count})")" Icon="@Icons.Material.Outlined.PeopleOutline">
                     <div class="pa-6">
                         <div class="section-toolbar">
                             <div class="search-box-wrap">
                                 <MudIcon Icon="@Icons.Material.Outlined.Search" Size="Size.Small" Color="Color.Secondary" />
-                                <input type="text" @bind="_candidateSearch" @bind:event="oninput" placeholder="Поиск по ФИО, email, должности..." class="search-input-bare" />
+                                <input type="text" @bind="_candidateSearch" @bind:event="oninput" placeholder="РџРѕРёСЃРє РїРѕ Р¤РРћ, email, РґРѕР»Р¶РЅРѕСЃС‚Рё..." class="search-input-bare" />
                             </div>
                         </div>
 
                         <MudTable Items="FilteredCandidates" Dense="true" Hover="true" Elevation="0" Outlined="true">
                             <HeaderContent>
                                 <MudTh Style="width: 70px; font-weight: 700;">ID</MudTh>
-                                <MudTh Style="font-weight: 700;">ФИО Кандидата</MudTh>
-                                <MudTh Style="font-weight: 700;">Желаемая позиция</MudTh>
-                                <MudTh Style="font-weight: 700;">Город</MudTh>
-                                <MudTh Style="font-weight: 700;">Контакты</MudTh>
-                                <MudTh Style="font-weight: 700;">Резюме</MudTh>
+                                <MudTh Style="font-weight: 700;">Р¤РРћ РљР°РЅРґРёРґР°С‚Р°</MudTh>
+                                <MudTh Style="font-weight: 700;">Р–РµР»Р°РµРјР°СЏ РїРѕР·РёС†РёСЏ</MudTh>
+                                <MudTh Style="font-weight: 700;">Р“РѕСЂРѕРґ</MudTh>
+                                <MudTh Style="font-weight: 700;">РљРѕРЅС‚Р°РєС‚С‹</MudTh>
+                                <MudTh Style="font-weight: 700;">Р РµР·СЋРјРµ</MudTh>
                             </HeaderContent>
                             <RowTemplate>
                                 <MudTd>#@context.Id</MudTd>
                                 <MudTd Style="font-weight: 600; color: var(--text-primary);">
                                     @($"{context.Surname} {context.Name} {context.Patronymic}".Trim())
                                 </MudTd>
-                                <MudTd>@(context.PositionName ?? "—")</MudTd>
-                                <MudTd>@(context.CityName ?? "—")</MudTd>
+                                <MudTd>@(context.PositionName ?? "вЂ”")</MudTd>
+                                <MudTd>@(context.CityName ?? "вЂ”")</MudTd>
                                 <MudTd Style="font-size: 13px; color: var(--text-secondary);">
-                                    @(context.Email ?? context.Phone ?? "—")
+                                    @(context.Email ?? context.Phone ?? "вЂ”")
                                 </MudTd>
                                 <MudTd>
-                                    <span class="badge-tag badge-tag-neutral">@context.ResumeFilesCount файлов</span>
+                                    <span class="badge-tag badge-tag-neutral">@context.ResumeFilesCount С„Р°Р№Р»РѕРІ</span>
                                 </MudTd>
                             </RowTemplate>
                             <PagerContent>
@@ -308,24 +304,24 @@
                     </div>
                 </MudTabPanel>
 
-                <!-- Вкладка 4: Реальные Отклики -->
-                <MudTabPanel Text="@($"Отклики ({_applications.Count})")" Icon="@Icons.Material.Outlined.AssignmentInd">
+                <!-- Р’РєР»Р°РґРєР° 4: Р РµР°Р»СЊРЅС‹Рµ РћС‚РєР»РёРєРё -->
+                <MudTabPanel Text="@($"РћС‚РєР»РёРєРё ({_applications.Count})")" Icon="@Icons.Material.Outlined.AssignmentInd">
                     <div class="pa-6">
                         <div class="section-toolbar">
                             <div class="search-box-wrap">
                                 <MudIcon Icon="@Icons.Material.Outlined.Search" Size="Size.Small" Color="Color.Secondary" />
-                                <input type="text" @bind="_applicationSearch" @bind:event="oninput" placeholder="Поиск по кандидату или вакансии..." class="search-input-bare" />
+                                <input type="text" @bind="_applicationSearch" @bind:event="oninput" placeholder="РџРѕРёСЃРє РїРѕ РєР°РЅРґРёРґР°С‚Сѓ РёР»Рё РІР°РєР°РЅСЃРёРё..." class="search-input-bare" />
                             </div>
                         </div>
 
                         <MudTable Items="FilteredApplications" Dense="true" Hover="true" Elevation="0" Outlined="true">
                             <HeaderContent>
                                 <MudTh Style="width: 70px; font-weight: 700;">ID</MudTh>
-                                <MudTh Style="font-weight: 700;">Кандидат</MudTh>
-                                <MudTh Style="font-weight: 700;">Вакансия</MudTh>
-                                <MudTh Style="font-weight: 700;">Этап</MudTh>
-                                <MudTh Style="font-weight: 700;">Матчинг</MudTh>
-                                <MudTh Style="font-weight: 700;">Дата отклика</MudTh>
+                                <MudTh Style="font-weight: 700;">РљР°РЅРґРёРґР°С‚</MudTh>
+                                <MudTh Style="font-weight: 700;">Р’Р°РєР°РЅСЃРёСЏ</MudTh>
+                                <MudTh Style="font-weight: 700;">Р­С‚Р°Рї</MudTh>
+                                <MudTh Style="font-weight: 700;">РњР°С‚С‡РёРЅРі</MudTh>
+                                <MudTh Style="font-weight: 700;">Р”Р°С‚Р° РѕС‚РєР»РёРєР°</MudTh>
                             </HeaderContent>
                             <RowTemplate>
                                 <MudTd>#@context.Id</MudTd>
@@ -333,7 +329,7 @@
                                 <MudTd>@context.VacancyTitle</MudTd>
                                 <MudTd><span class="badge-tag badge-tag-funnel">@context.ApplicationStatusName</span></MudTd>
                                 <MudTd Style="font-weight: 700; color: var(--color-secondary);">
-                                    @(context.Score.HasValue ? $"{context.Score:0}%" : "—")
+                                    @(context.Score.HasValue ? $"{context.Score:0}%" : "вЂ”")
                                 </MudTd>
                                 <MudTd Style="font-size: 13px; color: var(--text-secondary);">
                                     @context.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")
