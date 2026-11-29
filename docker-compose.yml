@@ -30,6 +30,22 @@ services:
     networks:
       - recruiting_net
 
+  # 3. Брокер сообщений RabbitMQ (очередь задач парсинга)
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: recruiting_rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-guest}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS:-guest}
+    ports:
+      - "5672:5672"   # AMQP
+      - "15672:15672" # Веб-панель управления RabbitMQ
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - recruiting_net
+
   nlp:
     build:
       context: ./nlp
@@ -43,7 +59,7 @@ services:
     networks:
       - recruiting_net
 
-  # 3. Веб-приложение (ASP.NET Core API + Blazor WASM)
+  # 4. Веб-приложение (ASP.NET Core API + Blazor WASM)
   web:
     build:
       context: .
@@ -61,12 +77,19 @@ services:
       - Storage__SecretKey=${STORAGE_SECRET_KEY:-0000000000000000000000000000000000000000000000000000000000000001}
       - Storage__BucketName=resumes
       - Storage__Region=garage
+      # Настройки RabbitMQ внутри Docker-сети:
+      - RabbitMq__HostName=rabbitmq
+      - RabbitMq__Port=5672
+      - RabbitMq__UserName=${RABBITMQ_USER:-guest}
+      - RabbitMq__Password=${RABBITMQ_PASS:-guest}
+      - RabbitMq__QueueName=resume-parsing
       - NlpService__BaseUrl=http://nlp:8000
     ports:
       - "5000:8080"
     depends_on:
       - postgres
       - garage
+      - rabbitmq
       - nlp
     networks:
       - recruiting_net
@@ -79,3 +102,4 @@ volumes:
   pg_data:
   garage_meta:
   garage_data:
+  rabbitmq_data:
