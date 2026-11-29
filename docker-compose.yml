@@ -69,6 +69,9 @@ services:
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
       - ASPNETCORE_HTTP_PORTS=8080
+      - Admin__Email=${Admin__Email}
+      - Admin__UserName=${Admin__UserName}
+      - Admin__Password=${Admin__Password}
       # Переопределяем строку подключения внутри Docker-сети:
       - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=${DB_NAME:-recruiting_db};Username=${DB_USER:-postgres};Password=${DB_PASSWORD:-postgres}
       # Настройки Garage (S3) внутри Docker-сети:
