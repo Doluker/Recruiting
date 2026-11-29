@@ -29,12 +29,6 @@ namespace Recruiting.Controllers
                 return NotFound(new ApiError("NOT_FOUND", "Отклик не найден или нет прав доступа"));
             return Ok(app);
         }
-        [HttpGet("{id:int}/history")]
-        public async Task<IActionResult> GetHistory(int id)
-        {
-            var history = await _applicationService.GetHistoryAsync(id);
-            return Ok(history);
-        }
         [HttpPost]
         public async Task<IActionResult> Create([FromBody] CreateApplicationRequest request)
         {

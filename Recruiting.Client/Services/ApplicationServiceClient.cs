@@ -23,10 +23,6 @@ namespace Recruiting.Client.Services
         {
             return await _http.GetFromJsonAsync<ApplicationDTO>($"api/applications/{id}");
         }
-        public async Task<List<StatusHistoryDTO>?> GetHistoryAsync(int id)
-        {
-            return await _http.GetFromJsonAsync<List<StatusHistoryDTO>>($"api/applications/{id}/history");
-        }
         public async Task<(bool Success, string? Error)> ChangeStageAsync(int applicationId, ChangeStageRequest request)
         {
             var response = await _http.PutAsJsonAsync($"api/applications/{applicationId}/stage", request);

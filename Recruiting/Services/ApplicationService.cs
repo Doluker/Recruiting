@@ -61,34 +61,6 @@ namespace Recruiting.Services
                 return null;
             return MapToDto(app);
         }
-        public async Task<List<StatusHistoryDTO>> GetHistoryAsync(int applicationId)
-        {
-            var app = await _db.Applications
-                .AsNoTracking()
-                .Include(a => a.Vacancy)
-                .FirstOrDefaultAsync(a => a.Id == applicationId);
-            if (app == null)
-                return new List<StatusHistoryDTO>();
-            if (!_currentUser.IsAdmin && app.Vacancy.OwnerId != _currentUser.UserId)
-                return new List<StatusHistoryDTO>();
-            return await _db.StatusHistories
-                .AsNoTracking()
-                .Where(h => h.ApplicationId == applicationId)
-                .Include(h => h.FromStatus)
-                .Include(h => h.ToStatus)
-                .OrderByDescending(h => h.ChangedAt)
-                .Select(h => new StatusHistoryDTO(
-                    h.Id,
-                    h.ApplicationId,
-                    h.FromStatusId,
-                    h.FromStatus != null ? h.FromStatus.Name : null,
-                    h.ToStatusId,
-                    h.ToStatus.Name,
-                    h.Comment,
-                    h.ChangedAt
-                ))
-                .ToListAsync();
-        }
         public async Task<(bool Success, string? Error, int? Id)> CreateApplicationAsync(CreateApplicationRequest request)
         {
             if (!_currentUser.UserId.HasValue)
@@ -118,14 +90,6 @@ namespace Recruiting.Services
                 CreatedAt = now,
                 UpdatedAt = now
             };
-            // Записываем начальный статус в историю
-            app.StatusHistories.Add(new StatusHistory
-            {
-                FromStatusId = null,
-                ToStatusId = statusId,
-                Comment = "Создание отклика",
-                ChangedAt = now
-            });
             _db.Applications.Add(app);
             await _db.SaveChangesAsync();
             return (true, null, app.Id);
@@ -150,16 +114,6 @@ namespace Recruiting.Services
             {
                 app.RejectReason = request.Comment;
             }
-            // Логируем переход в историю
-            var historyEntry = new StatusHistory
-            {
-                ApplicationId = app.Id,
-                FromStatusId = oldStatusId,
-                ToStatusId = request.ToStatusId,
-                Comment = request.Comment,
-                ChangedAt = now
-            };
-            _db.StatusHistories.Add(historyEntry);
             await _db.SaveChangesAsync();
             return (true, null);
         }

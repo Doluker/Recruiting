@@ -29,23 +29,6 @@ public class DictionaryService : IDictionaryService
         var resumeContentTypes = await _db.ResumeContentTypes.AsNoTracking().OrderBy(x => x.Id).Select(x => new DictionaryDTO(x.Id, x.Name)).ToListAsync();
         var roles = await _db.Roles.AsNoTracking().OrderBy(x => x.Id).Select(x => new DictionaryDTO(x.Id, x.Name)).ToListAsync();
 
-        var plans = await _db.Plans.AsNoTracking().OrderBy(x => x.Id).Select(p => new PlanDTO(
-            p.Id,
-            p.Name,
-            p.PriceMonthly,
-            p.MaxUploadsPerMonth,
-            p.MaxActiveVacancies,
-            p.CanParse,
-            p.CanExportExcel,
-            p.HasFullDashboard
-        )).ToListAsync();
-
-        var currencies = await _db.Currencies.AsNoTracking().OrderBy(x => x.Id).Select(c => new CurrencyDTO(
-            c.Id,
-            c.Name,
-            c.Symbol
-        )).ToListAsync();
-
         return new ReferenceDataDTO(
             sources,
             cities,
@@ -58,9 +41,7 @@ public class DictionaryService : IDictionaryService
             letterStatuses,
             parseJobStatuses,
             resumeContentTypes,
-            roles,
-            plans,
-            currencies
+            roles
         );
     }
 

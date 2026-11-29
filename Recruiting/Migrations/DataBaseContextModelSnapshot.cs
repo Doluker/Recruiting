@@ -239,30 +239,6 @@ namespace Recruiting.Migrations
                     b.ToTable("Cities");
                 });
 
-            modelBuilder.Entity("Recruiting.Models.Currency", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
-
-                    b.Property<string>("Symbol")
-                        .IsRequired()
-                        .HasMaxLength(3)
-                        .HasColumnType("character varying(3)");
-
-                    b.HasKey("Id")
-                        .HasName("Currencies_pkey");
-
-                    b.ToTable("Currencies");
-                });
-
             modelBuilder.Entity("Recruiting.Models.Education", b =>
                 {
                     b.Property<int>("Id")
@@ -447,135 +423,6 @@ namespace Recruiting.Migrations
                     b.ToTable("ParseJobStatuses");
                 });
 
-            modelBuilder.Entity("Recruiting.Models.Payment", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<decimal>("Amount")
-                        .HasPrecision(10, 2)
-                        .HasColumnType("numeric(10,2)");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<int>("CurrencyId")
-                        .HasColumnType("integer");
-
-                    b.Property<DateTime?>("PaidAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<int>("PaymentStatusId")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("PlanId")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("ProviderPaymentId")
-                        .HasColumnType("text");
-
-                    b.Property<int>("UserId")
-                        .HasColumnType("integer");
-
-                    b.HasKey("Id")
-                        .HasName("Payments_pkey");
-
-                    b.HasIndex("CurrencyId");
-
-                    b.HasIndex("PlanId");
-
-                    b.HasIndex("UserId");
-
-                    b.HasIndex(new[] { "PaymentStatusId" }, "IX_Payments_PaymentStatus");
-
-                    b.HasIndex(new[] { "ProviderPaymentId" }, "Payments_ProviderPaymentId_key")
-                        .IsUnique();
-
-                    b.ToTable("Payments");
-                });
-
-            modelBuilder.Entity("Recruiting.Models.PaymentStatus", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
-
-                    b.HasKey("Id")
-                        .HasName("PaymentStatuses_pkey");
-
-                    b.ToTable("PaymentStatuses");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            Name = "Ожидает оплату"
-                        },
-                        new
-                        {
-                            Id = 2,
-                            Name = "Оплачено"
-                        },
-                        new
-                        {
-                            Id = 3,
-                            Name = "Ошибка оплаты"
-                        },
-                        new
-                        {
-                            Id = 4,
-                            Name = "Возврат"
-                        });
-                });
-
-            modelBuilder.Entity("Recruiting.Models.Plan", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<bool>("CanExportExcel")
-                        .HasColumnType("boolean");
-
-                    b.Property<bool>("CanParse")
-                        .HasColumnType("boolean");
-
-                    b.Property<bool>("HasFullDashboard")
-                        .HasColumnType("boolean");
-
-                    b.Property<int?>("MaxActiveVacancies")
-                        .HasColumnType("integer");
-
-                    b.Property<int?>("MaxUploadsPerMonth")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
-
-                    b.Property<decimal?>("PriceMonthly")
-                        .HasPrecision(10, 2)
-                        .HasColumnType("numeric(10,2)");
-
-                    b.HasKey("Id")
-                        .HasName("Plans_pkey");
-
-                    b.ToTable("Plans");
-                });
-
             modelBuilder.Entity("Recruiting.Models.Position", b =>
                 {
                     b.Property<int>("Id")
@@ -729,75 +576,6 @@ namespace Recruiting.Migrations
                         .HasName("Sources_pkey");
 
                     b.ToTable("Sources");
-                });
-
-            modelBuilder.Entity("Recruiting.Models.StatusHistory", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<int>("ApplicationId")
-                        .HasColumnType("integer");
-
-                    b.Property<DateTime>("ChangedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("Comment")
-                        .HasColumnType("text");
-
-                    b.Property<int?>("FromStatusId")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("ToStatusId")
-                        .HasColumnType("integer");
-
-                    b.HasKey("Id")
-                        .HasName("StatusHistory_pkey");
-
-                    b.HasIndex("FromStatusId");
-
-                    b.HasIndex("ToStatusId");
-
-                    b.HasIndex(new[] { "ApplicationId", "ChangedAt" }, "IX_StatusHistory_App");
-
-                    b.ToTable("StatusHistory", (string)null);
-                });
-
-            modelBuilder.Entity("Recruiting.Models.Subscription", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<DateTime?>("ExpiresAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<int>("PlanId")
-                        .HasColumnType("integer");
-
-                    b.Property<DateTime>("StartedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<DateTime>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<int>("UserId")
-                        .HasColumnType("integer");
-
-                    b.HasKey("Id")
-                        .HasName("Subscriptions_pkey");
-
-                    b.HasIndex("PlanId");
-
-                    b.HasIndex(new[] { "UserId" }, "UQ_Subscriptions_UserId")
-                        .IsUnique();
-
-                    b.ToTable("Subscriptions");
                 });
 
             modelBuilder.Entity("Recruiting.Models.User", b =>
@@ -1135,42 +913,6 @@ namespace Recruiting.Migrations
                     b.Navigation("ResumeFile");
                 });
 
-            modelBuilder.Entity("Recruiting.Models.Payment", b =>
-                {
-                    b.HasOne("Recruiting.Models.Currency", "Currency")
-                        .WithMany("Payments")
-                        .HasForeignKey("CurrencyId")
-                        .IsRequired()
-                        .HasConstraintName("Payments_CurrencyId_fkey");
-
-                    b.HasOne("Recruiting.Models.PaymentStatus", "PaymentStatus")
-                        .WithMany("Payments")
-                        .HasForeignKey("PaymentStatusId")
-                        .IsRequired()
-                        .HasConstraintName("Payments_PaymentStatusId_fkey");
-
-                    b.HasOne("Recruiting.Models.Plan", "Plan")
-                        .WithMany("Payments")
-                        .HasForeignKey("PlanId")
-                        .IsRequired()
-                        .HasConstraintName("Payments_PlanId_fkey");
-
-                    b.HasOne("Recruiting.Models.User", "User")
-                        .WithMany("Payments")
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("Payments_UserId_fkey");
-
-                    b.Navigation("Currency");
-
-                    b.Navigation("PaymentStatus");
-
-                    b.Navigation("Plan");
-
-                    b.Navigation("User");
-                });
-
             modelBuilder.Entity("Recruiting.Models.ResumeFile", b =>
                 {
                     b.HasOne("Recruiting.Models.Candidate", "Candidate")
@@ -1197,53 +939,6 @@ namespace Recruiting.Migrations
                     b.Navigation("ContentType");
 
                     b.Navigation("Owner");
-                });
-
-            modelBuilder.Entity("Recruiting.Models.StatusHistory", b =>
-                {
-                    b.HasOne("Recruiting.Models.Application", "Application")
-                        .WithMany("StatusHistories")
-                        .HasForeignKey("ApplicationId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("StatusHistory_ApplicationId_fkey");
-
-                    b.HasOne("Recruiting.Models.FunnelStatus", "FromStatus")
-                        .WithMany("StatusHistoryFromStatuses")
-                        .HasForeignKey("FromStatusId")
-                        .HasConstraintName("StatusHistory_FromStatusId_fkey");
-
-                    b.HasOne("Recruiting.Models.FunnelStatus", "ToStatus")
-                        .WithMany("StatusHistoryToStatuses")
-                        .HasForeignKey("ToStatusId")
-                        .IsRequired()
-                        .HasConstraintName("StatusHistory_ToStatusId_fkey");
-
-                    b.Navigation("Application");
-
-                    b.Navigation("FromStatus");
-
-                    b.Navigation("ToStatus");
-                });
-
-            modelBuilder.Entity("Recruiting.Models.Subscription", b =>
-                {
-                    b.HasOne("Recruiting.Models.Plan", "Plan")
-                        .WithMany("Subscriptions")
-                        .HasForeignKey("PlanId")
-                        .IsRequired()
-                        .HasConstraintName("Subscriptions_PlanId_fkey");
-
-                    b.HasOne("Recruiting.Models.User", "User")
-                        .WithOne("Subscription")
-                        .HasForeignKey("Recruiting.Models.Subscription", "UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("Subscriptions_UserId_fkey");
-
-                    b.Navigation("Plan");
-
-                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Recruiting.Models.User", b =>
@@ -1337,8 +1032,6 @@ namespace Recruiting.Migrations
             modelBuilder.Entity("Recruiting.Models.Application", b =>
                 {
                     b.Navigation("Letters");
-
-                    b.Navigation("StatusHistories");
                 });
 
             modelBuilder.Entity("Recruiting.Models.Candidate", b =>
@@ -1357,11 +1050,6 @@ namespace Recruiting.Migrations
                     b.Navigation("Vacancies");
                 });
 
-            modelBuilder.Entity("Recruiting.Models.Currency", b =>
-                {
-                    b.Navigation("Payments");
-                });
-
             modelBuilder.Entity("Recruiting.Models.Education", b =>
                 {
                     b.Navigation("Candidates");
@@ -1372,10 +1060,6 @@ namespace Recruiting.Migrations
             modelBuilder.Entity("Recruiting.Models.FunnelStatus", b =>
                 {
                     b.Navigation("Applications");
-
-                    b.Navigation("StatusHistoryFromStatuses");
-
-                    b.Navigation("StatusHistoryToStatuses");
                 });
 
             modelBuilder.Entity("Recruiting.Models.LetterKind", b =>
@@ -1391,18 +1075,6 @@ namespace Recruiting.Migrations
             modelBuilder.Entity("Recruiting.Models.ParseJobStatus", b =>
                 {
                     b.Navigation("ParseJobs");
-                });
-
-            modelBuilder.Entity("Recruiting.Models.PaymentStatus", b =>
-                {
-                    b.Navigation("Payments");
-                });
-
-            modelBuilder.Entity("Recruiting.Models.Plan", b =>
-                {
-                    b.Navigation("Payments");
-
-                    b.Navigation("Subscriptions");
                 });
 
             modelBuilder.Entity("Recruiting.Models.Position", b =>
@@ -1443,11 +1115,7 @@ namespace Recruiting.Migrations
 
                     b.Navigation("Candidates");
 
-                    b.Navigation("Payments");
-
                     b.Navigation("ResumeFiles");
-
-                    b.Navigation("Subscription");
 
                     b.Navigation("UserSetting");
 
