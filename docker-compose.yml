@@ -15,20 +15,18 @@ services:
     networks:
       - recruiting_net
 
-  # 2. Объектное хранилище MinIO для PDF-файлов резюме
-  minio:
-    image: pgsty/silo:latest 
-    container_name: recruiting_minio
+  # 2. Объектное хранилище Garage (S3-совместимое на Rust)
+  garage:
+    image: dxflrs/garage:v1.0.1
+    container_name: recruiting_garage
     restart: unless-stopped
-    command: server /data --console-address ":9001"
-    environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin123}
     ports:
-      - "9000:9000"   # S3 API
-      - "9001:9001"   # Веб-панель управления MinIO
+      - "3900:3900"   # S3 API
+      - "3903:3903"   # Admin API
     volumes:
-      - minio_data:/data
+      - ./garage.toml:/etc/garage.toml:ro
+      - garage_meta:/var/lib/garage/meta
+      - garage_data:/var/lib/garage/data
     networks:
       - recruiting_net
 
@@ -57,17 +55,19 @@ services:
       - ASPNETCORE_HTTP_PORTS=8080
       # Переопределяем строку подключения внутри Docker-сети:
       - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=${DB_NAME:-recruiting_db};Username=${DB_USER:-postgres};Password=${DB_PASSWORD:-postgres}
-      # Настройки MinIO внутри Docker-сети:
-      - Minio__Endpoint=minio:9000
-      - Minio__AccessKey=${MINIO_ROOT_USER:-minioadmin}
-      - Minio__SecretKey=${MINIO_ROOT_PASSWORD:-minioadmin123}
-      - Minio__BucketName=resumes
-      - Minio__UseSSL=false
+      # Настройки Garage (S3) внутри Docker-сети:
+      - Storage__ServiceUrl=http://garage:3900
+      - Storage__AccessKey=${STORAGE_ACCESS_KEY:-GK000000000000000000000001}
+      - Storage__SecretKey=${STORAGE_SECRET_KEY:-0000000000000000000000000000000000000000000000000000000000000001}
+      - Storage__BucketName=resumes
+      - Storage__Region=garage
+      - NlpService__BaseUrl=http://nlp:8000
     ports:
       - "5000:8080"
     depends_on:
       - postgres
-      - minio
+      - garage
+      - nlp
     networks:
       - recruiting_net
 
@@ -77,4 +77,5 @@ networks:
 
 volumes:
   pg_data:
-  minio_data:
+  garage_meta:
+  garage_data:
