@@ -1,4 +1,4 @@
-﻿using System.Security.Cryptography;
+using System.Security.Cryptography;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Recruiting.Interfaces;
@@ -13,12 +13,14 @@ public class ResumeService : IResumeService
     private readonly DataBaseContext _db;
     private readonly IStorageService _storage;
     private readonly ICurrentUserService _currentUser;
+    private readonly IRabbitMqPublisher _rabbitMq;
 
-    public ResumeService(DataBaseContext db, IStorageService storage, ICurrentUserService currentUser)
+    public ResumeService(DataBaseContext db, IStorageService storage, ICurrentUserService currentUser, IRabbitMqPublisher rabbitMq)
     {
         _db = db;
         _storage = storage;
         _currentUser = currentUser;
+        _rabbitMq = rabbitMq;
     }
 
     public async Task<UploadResumeResponse> UploadResumeAsync(IFormFile file, int? vacancyId, CancellationToken ct = default)
@@ -96,6 +98,8 @@ public class ResumeService : IResumeService
 
         _db.ParseJobs.Add(parseJob);
         await _db.SaveChangesAsync(ct);
+
+        await _rabbitMq.PublishParseJobAsync(parseJob.Id, ct);
 
         return new UploadResumeResponse(
             ResumeFileId: resumeFile.Id,

@@ -176,3 +176,12 @@ input, select, textarea {
 .input-container .form-field::placeholder {
     color: var(--text-muted);
 }
+
+/* ==========================================================================
+   Global Dialog Backdrop Blur
+   ========================================================================== */
+.mud-overlay .mud-overlay-scrim.mud-overlay-dark {
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    background-color: rgba(15, 23, 42, 0.45) !important;
+}

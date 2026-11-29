@@ -30,6 +30,25 @@ services:
     networks:
       - recruiting_net
 
+  # ????-????????????? ????????, ????? ? ?????? Garage ??? ??????
+  garage-init:
+    image: python:3.11-slim
+    container_name: recruiting_garage_init
+    restart: "no"
+    depends_on:
+      - garage
+    environment:
+      - GARAGE_ADMIN_URL=http://garage:3903
+      - GARAGE_ADMIN_TOKEN=garage-admin-token-12345
+      - STORAGE_ACCESS_KEY=${STORAGE_ACCESS_KEY:-GK000000000000000000000001}
+      - STORAGE_SECRET_KEY=${STORAGE_SECRET_KEY:-0000000000000000000000000000000000000000000000000000000000000001}
+      - STORAGE_BUCKET=resumes
+    volumes:
+      - ./garage-init.py:/garage-init.py:ro
+    command: ["python", "/garage-init.py"]
+    networks:
+      - recruiting_net
+
   # 3. Брокер сообщений RabbitMQ (очередь задач парсинга)
   rabbitmq:
     image: rabbitmq:3-management-alpine

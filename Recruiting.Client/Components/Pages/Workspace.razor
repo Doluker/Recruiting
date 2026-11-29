@@ -19,16 +19,14 @@
         </div>
 
         <div class="toolbar-right">
-            <MudButton Variant="Variant.Outlined"
-                       Color="Color.Primary"
-                       StartIcon="@Icons.Material.Filled.UploadFile"
-                       OnClick="OpenUploadResumeDialog">
-                Загрузить резюме
-            </MudButton>
-            <a href="vacancies/new" class="btn-create-vacancy-action">
-                <MudIcon Icon="@Icons.Material.Filled.Add" Size="Size.Small" />
+            <button type="button" class="btn-upload-resume-action" @onclick="OpenUploadResumeDialog">
+                <MudIcon Icon="@Icons.Material.Outlined.UploadFile" Size="Size.Small" />
+                <span>Загрузить резюме</span>
+            </button>
+            <button type="button" class="btn-upload-resume-action" @onclick="OpenCreateVacancyDialog">
+                <MudIcon Icon="@Icons.Material.Outlined.Add" Size="Size.Small" />
                 <span>Создать вакансию</span>
-            </a>
+            </button>
         </div>
     </div>
 
@@ -69,12 +67,7 @@
 
                         <div class="candidate-card-meta">
                             <span class="candidate-card-name">@c.Name</span>
-                            <span class="candidate-card-geo">@c.City · @c.Age</span>
-                        </div>
-
-                        <div class="candidate-card-bottom">
-                            <span class="candidate-card-lastjob">@c.LastJob</span>
-                            <span class="status-tag status-@c.Status">@(c.IsFromPool ? "Из базы" : GetStatusName(c.Status))</span>
+                            <span class="candidate-card-geo">@c.City@(string.IsNullOrWhiteSpace(c.Age) ? "" : $" · {c.Age}")</span>
                         </div>
                     </div>
                 }
@@ -90,20 +83,15 @@
                     <div class="profile-card-header">
                         <div class="profile-header-meta">
                             <div class="d-flex align-center gap-2">
-                                <span class="status-tag status-@CurrentCand.Status">
-                                    @(CurrentCand.IsFromPool ? "Из базы" : GetStatusName(CurrentCand.Status))
-                                </span>
-                                <span class="profile-city-text">@CurrentCand.City · @CurrentCand.Age</span>
+                                <span class="profile-city-text">@CurrentCand.City@(string.IsNullOrWhiteSpace(CurrentCand.Age) ? "" : $" · {CurrentCand.Age}")</span>
                             </div>
                             <div class="profile-action-group">
                                 @if (CurrentCand.IsFromPool)
                                 {
-                                    <MudButton Variant="Variant.Filled"
-                                               Color="Color.Primary"
-                                               Size="Size.Small"
-                                               OnClick="@(() => InviteFromPoolAsync(CurrentCand))">
-                                        Добавить в вакансию
-                                    </MudButton>
+                                    <button type="button" class="btn-invite-pool-action" @onclick="@(() => InviteFromPoolAsync(CurrentCand))">
+                                        <MudIcon Icon="@Icons.Material.Outlined.PersonAdd" Size="Size.Small" />
+                                        <span>Добавить в вакансию</span>
+                                    </button>
                                 }
                                 else
                                 {
@@ -118,11 +106,11 @@
                             <h1 class="profile-position-title">@CurrentCand.Position</h1>
                             @if (CurrentCand.Salary > 0)
                             {
-                                <span class="profile-salary">@CurrentCand.Salary.ToString("N0") ₽</span>
+                                <span class="profile-salary-title">@CurrentCand.Salary.ToString("N0") ₽</span>
                             }
-                            else if (CurrentCand.MatchScore.HasValue)
+                            else
                             {
-                                <span class="profile-salary">@($"{CurrentCand.MatchScore:0}% совпадение")</span>
+                                <span class="profile-salary-empty">З/п не указана</span>
                             }
                         </div>
 
@@ -180,7 +168,7 @@
                         {
                             <div class="profile-card-section">
                                 <div class="section-sub-title">ОПЫТ РАБОТЫ</div>
-                                @foreach (var exp in prof.ExperienceTimeline)
+                                @foreach (var exp in prof.ExperienceTimeline.OrderBy(e => e.StartDate ?? string.Empty))
                                 {
                                     <div class="experience-card mb-3">
                                         <div class="exp-card-header">
