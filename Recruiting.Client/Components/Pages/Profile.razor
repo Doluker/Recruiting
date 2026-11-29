@@ -1,0 +1,163 @@
+@page "/profile"
+@using Microsoft.AspNetCore.Components.Forms
+@attribute [Authorize]
+
+<PageTitle>Профиль — RecruitFlow</PageTitle>
+
+<div class="ep-page">
+    @if (_isLoading)
+    {
+        <div class="d-flex justify-center my-12">
+            <MudProgressCircular Indeterminate="true" Color="Color.Primary" />
+        </div>
+    }
+    else if (_profile != null)
+    {
+        <div class="ep-surface">
+        <!-- Top Editorial Header (No card box) -->
+        <header class="ep-header">
+            <div class="ep-identity">
+                <div class="ep-avatar-wrap">
+                    <label class="ep-avatar-box" title="Нажмите, чтобы сменить аватар">
+                    <InputFile OnChange="OnAvatarSelected" accept=".png,.jpg,.jpeg,.webp,image/*" class="ep-avatar-input" />
+                    @if (!string.IsNullOrEmpty(_profile.AvatarUrl))
+                    {
+                        <img src="@($"{_profile.AvatarUrl}?v={_avatarVersion}")" alt="@_profile.UserName" class="ep-avatar-img" />
+                    }
+                    else
+                    {
+                        <span class="ep-avatar-letter">
+                            @(_profile.UserName.Length > 0 ? _profile.UserName[..1].ToUpper() : "U")
+                        </span>
+                    }
+                    <div class="ep-avatar-hover">
+                        <MudIcon Icon="@Icons.Material.Outlined.PhotoCamera" Size="Size.Small" />
+                    </div>
+                    </label>
+                    @if (!string.IsNullOrEmpty(_profile.AvatarUrl))
+                    {
+                        <button type="button" class="ep-avatar-delete" title="Удалить аватар" @onclick="DeleteAvatarAsync" disabled="@_isDeletingAvatar">
+                            Удалить
+                        </button>
+                    }
+                </div>
+
+                <div class="ep-title-block">
+                    <div class="ep-kicker">
+                        <span>@_profile.RoleName</span>
+                        <span class="ep-dot">•</span>
+                        <span class="ep-status-text">@(_profile.IsActive ? "Активный аккаунт" : "Заблокирован")</span>
+                        <span class="ep-dot">•</span>
+                        <span>В системе с @_profile.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy")</span>
+                    </div>
+                    <h1 class="ep-name">@_profile.UserName</h1>
+                    <div class="ep-email">@_profile.Email</div>
+                </div>
+            </div>
+
+            <div class="ep-actions">
+                <a href="workspace" class="ep-action-link">
+                    <span>К откликам</span>
+                    <MudIcon Icon="@Icons.Material.Outlined.ArrowForward" Size="Size.Small" />
+                </a>
+                <a href="settings" class="ep-action-link muted">
+                    <MudIcon Icon="@Icons.Material.Outlined.Tune" Size="Size.Small" />
+                    <span>Настройки</span>
+                </a>
+            </div>
+        </header>
+
+        <!-- Flat Metrics Strip with vertical dividers -->
+        <section class="ep-metrics-strip">
+            <div class="ep-metric">
+                <div class="ep-metric-val">@_vacanciesCount</div>
+                <div class="ep-metric-lbl">Вакансий в работе</div>
+            </div>
+            <div class="ep-metric">
+                <div class="ep-metric-val">@(_queueStats?.TotalFiles ?? 0)</div>
+                <div class="ep-metric-lbl">Загружено PDF</div>
+            </div>
+            <div class="ep-metric">
+                <div class="ep-metric-val">@(_queueStats?.CompletedCount ?? 0)</div>
+                <div class="ep-metric-lbl">Разобрано AI</div>
+            </div>
+            <div class="ep-metric">
+                <div class="ep-metric-val">@GetParseSuccessRate()%</div>
+                <div class="ep-metric-lbl">Успешность разбора</div>
+            </div>
+        </section>
+
+        <!-- Asymmetric 2-Column Content -->
+        <div class="ep-columns">
+            <!-- Left: Recent Vacancies Table -->
+            <section class="ep-col-main">
+                <div class="ep-section-head">
+                    <h2 class="ep-section-title">Активные вакансии</h2>
+                    <a href="workspace" class="ep-inline-link">Все вакансии →</a>
+                </div>
+
+                @if (_recentVacancies.Count == 0)
+                {
+                    <div class="ep-empty-row">Вакансий пока нет. Создайте первую в разделе «Отклики».</div>
+                }
+                else
+                {
+                    <div class="ep-list">
+                        @foreach (var vac in _recentVacancies)
+                        {
+                            <a href="@($"workspace?vacId={vac.Id}")" class="ep-list-row">
+                                <div class="ep-row-left">
+                                    <div class="ep-row-title">@vac.Title</div>
+                                    <div class="ep-row-sub">
+                                        @(string.IsNullOrEmpty(vac.CityName) ? "Удалённо / Любой город" : vac.CityName)
+                                        · @vac.VacancyStatusName
+                                    </div>
+                                </div>
+                                <div class="ep-row-right">
+                                    <span class="ep-row-count">@vac.ApplicationsCount откл.</span>
+                                    <span class="ep-row-date">@vac.CreatedAt.ToLocalTime().ToString("dd.MM")</span>
+                                </div>
+                            </a>
+                        }
+                    </div>
+                }
+            </section>
+
+            <!-- Right: Integrations & System Status -->
+            <aside class="ep-col-side">
+                <div class="ep-section-head">
+                    <h2 class="ep-section-title">Подключения и контур</h2>
+                </div>
+
+                <div class="ep-kv-list">
+                    <div class="ep-kv-row">
+                        <span class="ep-kv-key">Интеграция hh.ru</span>
+                        <span class="ep-kv-val">
+                            <span class="ep-indicator @(_hasHhToken ? "on" : "off")"></span>
+                            @(_hasHhToken ? "Токен активен" : "Не подключён")
+                        </span>
+                    </div>
+                    <div class="ep-kv-row">
+                        <span class="ep-kv-key">Очередь RabbitMQ</span>
+                        <span class="ep-kv-val">
+                            <span class="ep-indicator on"></span>
+                            @((_queueStats?.InQueueCount ?? 0) > 0 ? $"{_queueStats!.InQueueCount} в работе" : "Свободна")
+                        </span>
+                    </div>
+                    <div class="ep-kv-row">
+                        <span class="ep-kv-key">Ошибки (10 мин)</span>
+                        <span class="ep-kv-val">
+                            <span class="ep-indicator @((_queueStats?.RecentErrorsCount10Min ?? 0) > 0 ? "err" : "on")"></span>
+                            @(_queueStats?.RecentErrorsCount10Min ?? 0)
+                        </span>
+                    </div>
+                    <div class="ep-kv-row">
+                        <span class="ep-kv-key">Уровень доступа</span>
+                        <span class="ep-kv-val">@_profile.RoleName</span>
+                    </div>
+                </div>
+            </aside>
+        </div>
+        </div>
+    }
+</div>

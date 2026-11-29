@@ -51,7 +51,14 @@
                         <div class="profile-container">
                             <button type="button" class="profile-trigger" @onclick="ToggleProfileMenu">
                                 <div class="avatar-circle">
-                                    @(auth.User.Identity?.Name?.Substring(0, 1).ToUpper() ?? "U")
+                                    @if (!string.IsNullOrEmpty(_avatarUrl))
+                                    {
+                                        <img src="@_avatarUrl" alt="Avatar" class="avatar-circle-img" />
+                                    }
+                                    else
+                                    {
+                                        @(auth.User.Identity?.Name?.Substring(0, 1).ToUpper() ?? "U")
+                                    }
                                 </div>
                                 <span class="profile-name d-none d-sm-inline">@auth.User.Identity?.Name</span>
                                 <MudIcon Icon="@Icons.Material.Filled.ArrowDropDown" Size="Size.Small" Class="profile-chevron" />
