@@ -34,10 +34,10 @@ namespace Recruiting.Client.Components.Pages
                 {
                     Snackbar.Add("Добро пожаловать в систему!", Severity.Success);
                     var profile = await AuthClient.GetProfileAsync();
-                    var targetUrl = string.Equals(profile?.RoleName, "Admin", StringComparison.OrdinalIgnoreCase)
-                        ? "/admin"
-                        : "/workspace";
-                    Navigation.NavigateTo(targetUrl, forceLoad: true);
+                    AuthClient.NotifyAvatarChanged(profile?.AvatarUrl);
+
+
+                    Navigation.NavigateTo(string.Equals(profile?.RoleName, "Admin", StringComparison.OrdinalIgnoreCase) ? "/admin" : "/workspace");
                 }
                 else
                 {

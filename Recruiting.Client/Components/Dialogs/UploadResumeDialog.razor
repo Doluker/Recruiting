@@ -12,7 +12,7 @@
             </div>
             <div>
                 <div class="rf-upload-title">Загрузка резюме (PDF)</div>
-                <div class="rf-upload-subtitle">Обезличивание по 152-ФЗ и AI-разбор профиля</div>
+                <div class="rf-upload-subtitle">Обезличивание данных и автоматический разбор профиля</div>
             </div>
         </div>
     </TitleContent>
@@ -52,7 +52,7 @@
                 <div class="mt-4">
                     <MudProgressLinear Color="Color.Primary" Indeterminate="true" Rounded="true" Class="my-2" />
                     <MudText Typo="Typo.caption" Align="Align.Center" Class="d-block">
-                        Загрузка файла в хранилище Garage и отправка в RabbitMQ...
+                        Загрузка файла в хранилище и отправка в обработку...
                     </MudText>
                 </div>
             }
@@ -80,7 +80,7 @@
                 {
                     <MudProgressLinear Color="Color.Primary" Indeterminate="true" Rounded="true" Class="mt-3" />
                     <div class="rf-status-message">
-                        <MudProgressCircular Size="Size.Small" Indeterminate="true" Color="Color.Primary" />
+                        <LoadingSpinner Compact="true" />
                         <span>@GetStageDescription(_uploadedFileDto.ParseJobStatusName)</span>
                     </div>
                 }

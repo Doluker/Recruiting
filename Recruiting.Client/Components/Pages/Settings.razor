@@ -1,13 +1,13 @@
 @page "/settings"
 @attribute [Authorize]
 
-<PageTitle>Настройки — RecruitFlow</PageTitle>
+<PageTitle>Настройки аккаунта – RecruitFlow</PageTitle>
 
 <div class="es-page">
     @if (_isLoading)
     {
         <div class="d-flex justify-center my-12">
-            <MudProgressCircular Indeterminate="true" Color="Color.Primary" />
+            <LoadingSpinner Text="Загрузка настроек..." />
         </div>
     }
     else
@@ -29,7 +29,7 @@
                 <div class="es-section-head">
                     <span class="es-section-title">
                         <MudIcon Icon="@Icons.Material.Outlined.DynamicFeed" Size="Size.Small" />
-                        <span>Очередь обработки резюме (RabbitMQ + AI)</span>
+                        <span>Очередь обработки резюме</span>
                     </span>
                 </div>
 

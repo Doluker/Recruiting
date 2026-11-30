@@ -3,12 +3,12 @@
 @inject NavigationManager Navigation
 @inject ISnackbar Snackbar
 
-<MudThemeProvider Theme="_theme" IsDarkMode="_isDarkMode" />
+<MudThemeProvider Theme="_theme" />
 <MudPopoverProvider />
 <MudDialogProvider />
 <MudSnackbarProvider />
 
-<div class="app-shell @(_isDarkMode ? "dark-theme" : "light-theme")">
+<div class="app-shell light-theme">
     <!-- Header Navigation -->
     <header class="app-header">
         <div class="header-inner">
@@ -24,7 +24,6 @@
                     <AuthorizeView Roles="HR" Context="auth">
                         <Authorized>
                             <a href="workspace" class="nav-link">Отклики</a>
-
                         </Authorized>
                     </AuthorizeView>
                     <AuthorizeView Roles="Admin">
@@ -35,17 +34,8 @@
                 </nav>
             </div>
 
-            <!-- Right: Theme Switcher & User Profile -->
+            <!-- Right: User Profile -->
             <div class="d-flex align-center gap-3 shrink-0">
-                <div class="theme-switch" role="group" aria-label="Переключение темы">
-                    <button type="button" class="theme-btn @(!_isDarkMode ? "active" : "")" @onclick="() => _isDarkMode = false" title="Светлая тема">
-                        <MudIcon Icon="@Icons.Material.Outlined.LightMode" Size="Size.Small" />
-                    </button>
-                    <button type="button" class="theme-btn @(_isDarkMode ? "active" : "")" @onclick="() => _isDarkMode = true" title="Тёмная тема">
-                        <MudIcon Icon="@Icons.Material.Outlined.DarkMode" Size="Size.Small" />
-                    </button>
-                </div>
-
                 <AuthorizeView Context="auth">
                     <Authorized>
                         <div class="profile-container">
@@ -102,14 +92,26 @@
 
     <!-- Main Content Area -->
     <main class="app-main">
+        @if (CurrentBreadcrumbTitle != null)
+        {
+            <nav class="rf-breadcrumbs" aria-label="Навигация">
+                <div class="rf-breadcrumbs-inner">
+                    <a href="/" class="rf-crumb-link">
+                        <MudIcon Icon="@Icons.Material.Outlined.Home" Size="Size.Small" />
+                        <span>Главная</span>
+                    </a>
+                    <span class="rf-crumb-sep">›</span>
+                    <span class="rf-crumb-current">@CurrentBreadcrumbTitle</span>
+                </div>
+            </nav>
+        }
         @Body
     </main>
 
-    <!-- Уютный, благородный подвал -->
+    <!-- Footer -->
     <footer class="app-footer">
         <div class="footer-inner">
             <div class="footer-grid">
-                <!-- 1. О сервисе -->
                 <div class="footer-col brand-col">
                     <div class="d-flex align-center gap-2 mb-3">
                         <img src="images/logo.png" alt="RecruitFlow" class="footer-logo-img" />
@@ -120,17 +122,14 @@
                     </p>
                 </div>
 
-                <!-- 2. Навигация -->
                 <div class="footer-col">
                     <div class="footer-col-title">Навигация</div>
                     <ul class="footer-links">
                         <li><a href="/">Главная страница</a></li>
                         <li><a href="workspace">Отклики соискателей</a></li>
-
                     </ul>
                 </div>
 
-                <!-- 3. Возможности -->
                 <div class="footer-col">
                     <div class="footer-col-title">Возможности</div>
                     <ul class="footer-links">
@@ -141,7 +140,6 @@
                     </ul>
                 </div>
 
-                <!-- 4. Безопасность -->
                 <div class="footer-col">
                     <div class="footer-col-title">Безопасность</div>
                     <ul class="footer-links">

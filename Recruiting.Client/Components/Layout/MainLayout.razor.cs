@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.Components.Routing;
 using MudBlazor;
 using System.Threading.Tasks;
 
@@ -6,13 +8,49 @@ namespace Recruiting.Client.Components.Layout
 {
     public partial class MainLayout : IDisposable
     {
-        private bool _isDarkMode = false;
+        [CascadingParameter] private Task<AuthenticationState>? AuthStateTask { get; set; }
+
         private bool _profileMenuOpen = false;
         private string? _avatarUrl;
+
+        private string? CurrentBreadcrumbTitle
+        {
+            get
+            {
+                var path = Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0].Trim('/').ToLowerInvariant();
+                return path switch
+                {
+                    "workspace" => "Отклики",
+                    "admin" => "Администрирование",
+                    "settings" => "Настройки аккаунта",
+                    "profile" => "Профиль",
+                    _ => null
+                };
+            }
+        }
 
         protected override async Task OnInitializedAsync()
         {
             AuthClient.OnAvatarChanged += HandleAvatarChanged;
+            Navigation.LocationChanged += HandleLocationChanged;
+            if (AuthStateTask != null)
+            {
+                var authState = await AuthStateTask;
+                if (authState.User.Identity?.IsAuthenticated == true)
+                {
+                    await LoadAvatarAsync();
+                }
+            }
+        }
+
+        private void HandleLocationChanged(object? sender, LocationChangedEventArgs e)
+        {
+            _profileMenuOpen = false;
+            InvokeAsync(StateHasChanged);
+        }
+
+        private async Task LoadAvatarAsync()
+        {
             try
             {
                 var profile = await AuthClient.GetProfileAsync();
@@ -20,7 +58,7 @@ namespace Recruiting.Client.Components.Layout
             }
             catch
             {
-                // Ignore if unauthenticated or profile fetch fails
+                // Ignore if profile fetch fails
             }
         }
 
@@ -33,6 +71,7 @@ namespace Recruiting.Client.Components.Layout
         public void Dispose()
         {
             AuthClient.OnAvatarChanged -= HandleAvatarChanged;
+            Navigation.LocationChanged -= HandleLocationChanged;
         }
 
         private void ToggleProfileMenu() => _profileMenuOpen = !_profileMenuOpen;
@@ -42,8 +81,9 @@ namespace Recruiting.Client.Components.Layout
         {
             _profileMenuOpen = false;
             await AuthClient.LogoutAsync();
+            _avatarUrl = null;
             Snackbar.Add("Вы вышли из системы", Severity.Info);
-            Navigation.NavigateTo("/", forceLoad: true);
+            Navigation.NavigateTo("/");
         }
 
         private readonly MudTheme _theme = new()
@@ -64,31 +104,10 @@ namespace Recruiting.Client.Components.Layout
                 LinesDefault = "#D8DFE7",
                 TableLines = "#D8DFE7",
                 Divider = "#D8DFE7",
-                Success = "#10B981",
-                Warning = "#F59E0B",
+                Success = "#5A7569",
+                Warning = "#C28163",
                 Error = "#EF4444",
                 Info = "#1E293B"
-            },
-            PaletteDark = new PaletteDark
-            {
-                Primary = "#F1F5F9",
-                Secondary = "#749283",
-                Tertiary = "#D89577",
-                Background = "#0B111A",
-                Surface = "#16202D",
-                AppbarBackground = "#16202D",
-                AppbarText = "#F1F5F9",
-                DrawerBackground = "#16202D",
-                DrawerText = "#F1F5F9",
-                TextPrimary = "#F1F5F9",
-                TextSecondary = "#94A3B8",
-                LinesDefault = "#2C3C50",
-                TableLines = "#2C3C50",
-                Divider = "#2C3C50",
-                Success = "#34D399",
-                Warning = "#FBBF24",
-                Error = "#F87171",
-                Info = "#38BDF8"
             },
             LayoutProperties = new LayoutProperties
             {
