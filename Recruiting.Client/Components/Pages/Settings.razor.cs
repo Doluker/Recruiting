@@ -1,4 +1,4 @@
-#nullable enable
+﻿#nullable enable
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
 using Recruiting.Client.Interfaces;
@@ -15,7 +15,7 @@ public partial class Settings
 
     private bool _isLoading = true;
     private bool _isSaving = false;
-    private bool _isRefreshingStats = false;
+
     private bool _isChangingPassword = false;
     private bool _showToken = false;
 
@@ -46,7 +46,7 @@ public partial class Settings
         }
         catch (Exception ex)
         {
-            Snackbar.Add($"Не удалось загрузить настройки: {ex.Message}", Severity.Error);
+            Snackbar.Add($"РќРµ СѓРґР°Р»РѕСЃСЊ Р·Р°РіСЂСѓР·РёС‚СЊ РЅР°СЃС‚СЂРѕР№РєРё: {ex.Message}", Severity.Error);
         }
         finally
         {
@@ -54,18 +54,6 @@ public partial class Settings
         }
     }
 
-    private async Task RefreshStatsAsync()
-    {
-        _isRefreshingStats = true;
-        try
-        {
-            _queueStats = await ResumeClient.GetQueueStatsAsync();
-        }
-        finally
-        {
-            _isRefreshingStats = false;
-        }
-    }
 
     private async Task SaveAsync()
     {
@@ -84,7 +72,7 @@ public partial class Settings
             _settings = data;
             _hhTokenInput = string.Empty;
             _showToken = false;
-            Snackbar.Add("Токен hh.ru зашифрован и сохранён", Severity.Success);
+            Snackbar.Add("РўРѕРєРµРЅ hh.ru Р·Р°С€РёС„СЂРѕРІР°РЅ Рё СЃРѕС…СЂР°РЅС‘РЅ", Severity.Success);
         }
         finally
         {
@@ -100,12 +88,12 @@ public partial class Settings
             var (success, err) = await SettingsClient.DeleteHhTokenAsync();
             if (!success)
             {
-                Snackbar.Add(err ?? "Ошибка удаления", Severity.Error);
+                Snackbar.Add(err ?? "РћС€РёР±РєР° СѓРґР°Р»РµРЅРёСЏ", Severity.Error);
                 return;
             }
 
             _settings = await SettingsClient.GetSettingsAsync();
-            Snackbar.Add("Токен hh.ru удалён", Severity.Info);
+            Snackbar.Add("РўРѕРєРµРЅ hh.ru СѓРґР°Р»С‘РЅ", Severity.Info);
         }
         finally
         {
@@ -117,7 +105,7 @@ public partial class Settings
     {
         if (_newPassword != _confirmPassword)
         {
-            Snackbar.Add("Новый пароль и подтверждение не совпадают", Severity.Warning);
+            Snackbar.Add("РќРѕРІС‹Р№ РїР°СЂРѕР»СЊ Рё РїРѕРґС‚РІРµСЂР¶РґРµРЅРёРµ РЅРµ СЃРѕРІРїР°РґР°СЋС‚", Severity.Warning);
             return;
         }
 
@@ -127,14 +115,14 @@ public partial class Settings
             var (success, err) = await AuthClient.ChangePasswordAsync(new ChangePasswordRequest(_oldPassword, _newPassword));
             if (!success)
             {
-                Snackbar.Add(err ?? "Не удалось изменить пароль", Severity.Error);
+                Snackbar.Add(err ?? "РќРµ СѓРґР°Р»РѕСЃСЊ РёР·РјРµРЅРёС‚СЊ РїР°СЂРѕР»СЊ", Severity.Error);
                 return;
             }
 
             _oldPassword = string.Empty;
             _newPassword = string.Empty;
             _confirmPassword = string.Empty;
-            Snackbar.Add("Пароль успешно изменён", Severity.Success);
+            Snackbar.Add("РџР°СЂРѕР»СЊ СѓСЃРїРµС€РЅРѕ РёР·РјРµРЅС‘РЅ", Severity.Success);
         }
         finally
         {
