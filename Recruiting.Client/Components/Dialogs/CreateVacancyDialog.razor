@@ -7,122 +7,122 @@
 <MudDialog Class="rf-vacancy-dialog">
     <TitleContent>
         <div class="rf-vacancy-header">
-            <div class="rf-vacancy-icon-badge">
-                <MudIcon Icon="@Icons.Material.Outlined.WorkOutline" Size="Size.Small" />
-            </div>
-            <div>
-                <div class="rf-vacancy-title">Создание вакансии</div>
-                <div class="rf-vacancy-subtitle">Укажите требования, вилку и ключевые навыки</div>
-            </div>
+            <div class="rf-vacancy-title">Создание вакансии</div>
+            <div class="rf-vacancy-subtitle">Заполните основные параметры, требования к опыту и ключевые навыки</div>
         </div>
     </TitleContent>
 
     <DialogContent>
         @if (_isLoading)
         {
-            <div class="d-flex justify-center my-8">
-                <MudProgressCircular Indeterminate="true" Color="Color.Primary" />
-            </div>
+            <LoadingSpinner Text="Загрузка справочников..." />
         }
         else
         {
-            <div style="max-height: 68vh; overflow-y: auto; padding-right: 4px;">
-                <div class="rf-section-label" style="margin-top: 0;">Основная информация</div>
-                <MudGrid Spacing="2">
-                    <MudItem xs="12">
-                        <MudTextField Label="Название вакансии *"
-                                      @bind-Value="_model.Title"
-                                      Placeholder="Например: Senior Frontend Developer"
-                                      Variant="Variant.Outlined"
-                                      Margin="Margin.Dense"
-                                      Required="true" />
-                    </MudItem>
-                    <MudItem xs="12" sm="6">
-                        <MudSelect T="int?" Label="Город / Локация" @bind-Value="_model.CityId" Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true">
-                            @foreach (var city in Cities)
-                            {
-                                <MudSelectItem Value="@((int?)city.Id)">@city.Name</MudSelectItem>
-                            }
-                        </MudSelect>
-                    </MudItem>
-                    <MudItem xs="12" sm="6">
-                        <MudSelect T="int?" Label="Образование" @bind-Value="_model.EducationId" Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true">
-                            @foreach (var edu in Educations)
-                            {
-                                <MudSelectItem Value="@((int?)edu.Id)">@edu.Name</MudSelectItem>
-                            }
-                        </MudSelect>
-                    </MudItem>
-                </MudGrid>
-
-                <div class="rf-section-label">Условия и опыт</div>
-                <MudGrid Spacing="2">
-                    <MudItem xs="12" sm="4">
-                        <MudNumericField T="int?" Label="Зарплата от (₽)" @bind-Value="_model.SalaryFrom" Variant="Variant.Outlined" Margin="Margin.Dense" Min="0" Step="5000" />
-                    </MudItem>
-                    <MudItem xs="12" sm="4">
-                        <MudNumericField T="int?" Label="Зарплата до (₽)" @bind-Value="_model.SalaryTo" Variant="Variant.Outlined" Margin="Margin.Dense" Min="0" Step="5000" />
-                    </MudItem>
-                    <MudItem xs="12" sm="4">
-                        <MudNumericField T="int?" Label="Опыт (лет)" @bind-Value="_model.ExperienceYears" Variant="Variant.Outlined" Margin="Margin.Dense" Min="0" Max="30" />
-                    </MudItem>
-                </MudGrid>
-
-                <div class="rf-section-label">Ключевые навыки</div>
-                <div class="rf-skill-box">
-                    <div class="d-flex align-center gap-2 flex-wrap">
-                        <MudSelect T="int?" Label="Выберите навык"
-                                   @bind-Value="_selectedSkillToAdd"
-                                   Variant="Variant.Outlined"
-                                   Margin="Margin.Dense"
-                                   Class="flex-grow-1">
-                            @foreach (var skill in AvailableSkills)
-                            {
-                                <MudSelectItem Value="@((int?)skill.Id)">@skill.Name</MudSelectItem>
-                            }
-                        </MudSelect>
-
-                        <MudCheckBox T="bool" @bind-Value="_isSkillRequired" Label="Обязательный" Color="Color.Primary" Dense="true" />
-
-                        <button type="button" class="rf-btn-soft" @onclick="AddSkill" disabled="@(!_selectedSkillToAdd.HasValue)">
-                            Добавить
-                        </button>
-                    </div>
-
-                    @if (_selectedSkills.Count > 0)
-                    {
-                        <div class="rf-skill-chips">
-                            @foreach (var s in _selectedSkills)
-                            {
-                                <div class="rf-skill-chip @(s.IsRequired ? "required" : "")">
-                                    <span>@s.SkillName@(s.IsRequired ? " (обяз.)" : "")</span>
-                                    <button type="button" class="rf-skill-remove" @onclick="@(() => RemoveSkill(s.SkillId))" title="Удалить">
-                                        <MudIcon Icon="@Icons.Material.Filled.Close" Size="Size.Small" />
-                                    </button>
-                                </div>
-                            }
-                        </div>
-                    }
+            <div class="rf-vacancy-scroll">
+                <div class="rf-form-block">
+                    <div class="rf-section-label">Основная информация</div>
+                    <MudGrid Spacing="2">
+                        <MudItem xs="12">
+                            <MudTextField Label="Название вакансии *"
+                                          @bind-Value="_model.Title"
+                                          Placeholder="Например: Senior Frontend Developer"
+                                          Variant="Variant.Outlined"
+                                          Margin="Margin.Dense"
+                                          Required="true" />
+                        </MudItem>
+                        <MudItem xs="12" sm="6">
+                            <MudSelect T="int?" Label="Город / Локация" @bind-Value="_model.CityId" Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true">
+                                @foreach (var city in Cities)
+                                {
+                                    <MudSelectItem Value="@((int?)city.Id)">@city.Name</MudSelectItem>
+                                }
+                            </MudSelect>
+                        </MudItem>
+                        <MudItem xs="12" sm="6">
+                            <MudSelect T="int?" Label="Минимальное образование" @bind-Value="_model.EducationId" Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true">
+                                @foreach (var edu in Educations)
+                                {
+                                    <MudSelectItem Value="@((int?)edu.Id)">@edu.Name</MudSelectItem>
+                                }
+                            </MudSelect>
+                        </MudItem>
+                    </MudGrid>
                 </div>
 
-                <div class="rf-section-label">Описание</div>
-                <MudTextField Label="Описание и требования"
-                              @bind-Value="_model.Description"
-                              Lines="4"
-                              Variant="Variant.Outlined"
-                              Margin="Margin.Dense"
-                              Placeholder="Опишите задачи, стек и условия..." />
+                <div class="rf-form-block">
+                    <div class="rf-section-label">Условия и опыт</div>
+                    <MudGrid Spacing="2">
+                        <MudItem xs="12" sm="4">
+                            <MudNumericField T="int?" Label="Зарплата от (₽)" @bind-Value="_model.SalaryFrom" Variant="Variant.Outlined" Margin="Margin.Dense" Min="0" Step="5000" />
+                        </MudItem>
+                        <MudItem xs="12" sm="4">
+                            <MudNumericField T="int?" Label="Зарплата до (₽)" @bind-Value="_model.SalaryTo" Variant="Variant.Outlined" Margin="Margin.Dense" Min="0" Step="5000" />
+                        </MudItem>
+                        <MudItem xs="12" sm="4">
+                            <MudNumericField T="int?" Label="Опыт (лет)" @bind-Value="_model.ExperienceYears" Variant="Variant.Outlined" Margin="Margin.Dense" Min="0" Max="30" />
+                        </MudItem>
+                    </MudGrid>
+                </div>
+
+                <div class="rf-form-block">
+                    <div class="rf-section-label">Ключевые навыки</div>
+                    <div class="rf-skill-box">
+                        <div class="d-flex align-center gap-2 flex-wrap">
+                            <MudSelect T="int?" Label="Выберите навык"
+                                       @bind-Value="_selectedSkillToAdd"
+                                       Variant="Variant.Outlined"
+                                       Margin="Margin.Dense"
+                                       Class="flex-grow-1">
+                                @foreach (var skill in AvailableSkills)
+                                {
+                                    <MudSelectItem Value="@((int?)skill.Id)">@skill.Name</MudSelectItem>
+                                }
+                            </MudSelect>
+
+                            <MudCheckBox T="bool" @bind-Value="_isSkillRequired" Label="Обязательный" Color="Color.Secondary" Dense="true" />
+
+                            <button type="button" class="rf-btn-soft" @onclick="AddSkill" disabled="@(!_selectedSkillToAdd.HasValue)">
+                                Добавить
+                            </button>
+                        </div>
+
+                        @if (_selectedSkills.Count > 0)
+                        {
+                            <div class="rf-skill-chips">
+                                @foreach (var s in _selectedSkills)
+                                {
+                                    <div class="rf-skill-chip @(s.IsRequired ? "required" : "")">
+                                        <span>@s.SkillName@(s.IsRequired ? " (обяз.)" : "")</span>
+                                        <button type="button" class="rf-skill-remove" @onclick="@(() => RemoveSkill(s.SkillId))" title="Удалить">
+                                            <MudIcon Icon="@Icons.Material.Filled.Close" Size="Size.Small" />
+                                        </button>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <div class="rf-form-block">
+                    <div class="rf-section-label">Описание</div>
+                    <MudTextField Label="Описание и требования"
+                                  @bind-Value="_model.Description"
+                                  Lines="3"
+                                  Variant="Variant.Outlined"
+                                  Margin="Margin.Dense"
+                                  Placeholder="Опишите задачи, стек и условия работы..." />
+                </div>
             </div>
         }
     </DialogContent>
 
     <DialogActions>
-        <button type="button" class="rf-btn-soft" @onclick="Cancel" disabled="@_isSaving">Отмена</button>
-        <button type="button" class="rf-btn-soft" @onclick="@(() => SaveVacancyAsync(isDraft: true))" disabled="@_isSaving">
-            Черновик
-        </button>
-        <button type="button" class="rf-btn-soft" @onclick="@(() => SaveVacancyAsync(isDraft: false))" disabled="@_isSaving">
-            @(_isSaving ? "Сохранение..." : "Создать вакансию")
-        </button>
+        <div class="rf-dialog-actions">
+            <button type="button" class="rf-btn-soft" @onclick="Cancel" disabled="@_isSaving">Отмена</button>
+            <button type="button" class="rf-btn-primary" @onclick="@(() => SaveVacancyAsync(isDraft: false))" disabled="@_isSaving">
+                @(_isSaving ? "Сохранение..." : "Создать вакансию")
+            </button>
+        </div>
     </DialogActions>
 </MudDialog>

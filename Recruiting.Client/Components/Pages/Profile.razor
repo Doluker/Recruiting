@@ -8,7 +8,7 @@
     @if (_isLoading)
     {
         <div class="d-flex justify-center my-12">
-            <MudProgressCircular Indeterminate="true" Color="Color.Primary" />
+            <LoadingSpinner Text="Загрузка профиля..." />
         </div>
     }
     else if (_profile != null)

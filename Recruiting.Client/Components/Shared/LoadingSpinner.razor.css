@@ -1,0 +1,42 @@
+.rf-spinner-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 40px 16px;
+}
+
+.rf-spinner-wrap.compact {
+    flex-direction: row;
+    padding: 6px 0;
+    gap: 8px;
+}
+
+.rf-spinner {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 3px solid var(--border-main, #D8DFE7);
+    border-top-color: var(--color-secondary, #5A7569);
+    border-right-color: var(--color-accent, #C28163);
+    animation: rf-spin 0.75s linear infinite;
+}
+
+.rf-spinner-wrap.compact .rf-spinner {
+    width: 18px;
+    height: 18px;
+    border-width: 2.5px;
+}
+
+.rf-spinner-text {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-secondary, #64748B);
+}
+
+@keyframes rf-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}

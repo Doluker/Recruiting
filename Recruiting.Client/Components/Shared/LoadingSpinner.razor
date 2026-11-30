@@ -1,0 +1,12 @@
+<div class="rf-spinner-wrap @(Compact ? "compact" : "")">
+    <div class="rf-spinner" role="status" aria-label="Загрузка"></div>
+    @if (!string.IsNullOrWhiteSpace(Text))
+    {
+        <span class="rf-spinner-text">@Text</span>
+    }
+</div>
+
+@code {
+    [Parameter] public string? Text { get; set; }
+    [Parameter] public bool Compact { get; set; }
+}

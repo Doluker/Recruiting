@@ -3,12 +3,12 @@
 @inject NavigationManager Navigation
 @inject ISnackbar Snackbar
 
-<MudThemeProvider Theme="_theme" IsDarkMode="_isDarkMode" />
+<MudThemeProvider Theme="_theme" />
 <MudPopoverProvider />
 <MudDialogProvider />
 <MudSnackbarProvider />
 
-<div class="app-shell @(_isDarkMode ? "dark-theme" : "light-theme")">
+<div class="app-shell light-theme">
     <!-- Header Navigation -->
     <header class="app-header">
         <div class="header-inner">
@@ -20,32 +20,28 @@
                 </a>
 
                 <nav class="header-nav d-none d-md-flex align-center gap-1">
-                    <a href="/" class="nav-link">Главная</a>
-                    <AuthorizeView Roles="HR" Context="auth">
+                    <NavLink href="/" Match="NavLinkMatch.All" class="nav-link">Главная</NavLink>
+                    <AuthorizeView Roles="HR" Context="hrAuth">
                         <Authorized>
-                            <a href="workspace" class="nav-link">Отклики</a>
-
+                            <NavLink href="workspace" class="nav-link">Отклики и кандидаты</NavLink>
                         </Authorized>
                     </AuthorizeView>
-                    <AuthorizeView Roles="Admin">
+                    <AuthorizeView Roles="Admin" Context="admAuth">
                         <Authorized>
-                            <a href="admin" class="nav-link">Администрирование</a>
+                            <NavLink href="admin" class="nav-link">Администрирование</NavLink>
+                        </Authorized>
+                    </AuthorizeView>
+                    <AuthorizeView Context="userAuth">
+                        <Authorized>
+                            <NavLink href="settings" class="nav-link">Настройки</NavLink>
+                            <NavLink href="profile" class="nav-link">Профиль</NavLink>
                         </Authorized>
                     </AuthorizeView>
                 </nav>
             </div>
 
-            <!-- Right: Theme Switcher & User Profile -->
+            <!-- Right: User Profile -->
             <div class="d-flex align-center gap-3 shrink-0">
-                <div class="theme-switch" role="group" aria-label="Переключение темы">
-                    <button type="button" class="theme-btn @(!_isDarkMode ? "active" : "")" @onclick="() => _isDarkMode = false" title="Светлая тема">
-                        <MudIcon Icon="@Icons.Material.Outlined.LightMode" Size="Size.Small" />
-                    </button>
-                    <button type="button" class="theme-btn @(_isDarkMode ? "active" : "")" @onclick="() => _isDarkMode = true" title="Тёмная тема">
-                        <MudIcon Icon="@Icons.Material.Outlined.DarkMode" Size="Size.Small" />
-                    </button>
-                </div>
-
                 <AuthorizeView Context="auth">
                     <Authorized>
                         <div class="profile-container">
@@ -105,11 +101,10 @@
         @Body
     </main>
 
-    <!-- Уютный, благородный подвал -->
+    <!-- Footer -->
     <footer class="app-footer">
         <div class="footer-inner">
             <div class="footer-grid">
-                <!-- 1. О сервисе -->
                 <div class="footer-col brand-col">
                     <div class="d-flex align-center gap-2 mb-3">
                         <img src="images/logo.png" alt="RecruitFlow" class="footer-logo-img" />
@@ -120,17 +115,14 @@
                     </p>
                 </div>
 
-                <!-- 2. Навигация -->
                 <div class="footer-col">
                     <div class="footer-col-title">Навигация</div>
                     <ul class="footer-links">
                         <li><a href="/">Главная страница</a></li>
-                        <li><a href="workspace">Отклики соискателей</a></li>
-
+                        <li><a href="workspace">Отклики и кандидаты</a></li>
                     </ul>
                 </div>
 
-                <!-- 3. Возможности -->
                 <div class="footer-col">
                     <div class="footer-col-title">Возможности</div>
                     <ul class="footer-links">
@@ -141,7 +133,6 @@
                     </ul>
                 </div>
 
-                <!-- 4. Безопасность -->
                 <div class="footer-col">
                     <div class="footer-col-title">Безопасность</div>
                     <ul class="footer-links">

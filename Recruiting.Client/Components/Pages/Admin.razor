@@ -1,4 +1,4 @@
-﻿@page "/admin"
+@page "/admin"
 @attribute [Authorize(Roles = "Admin")]
 @rendermode InteractiveWebAssembly
 
@@ -8,9 +8,7 @@
 
     @if (_isLoading)
     {
-        <div class="d-flex justify-center my-12">
-            <MudProgressCircular Indeterminate="true" Color="Color.Primary" />
-        </div>
+        <LoadingSpinner Text="Загрузка панели администратора..." />
     }
     else
     {
@@ -40,7 +38,7 @@
 
             <div class="metric-card metric-card-terracotta">
                 <div class="metric-info">
-                    <div class="metric-title">ОТКЛИКОВ В ВОРОНКЕ</div>
+                    <div class="metric-title">ОТКЛИКОВ В РАБОТЕ</div>
                     <div class="metric-count">@_applications.Count</div>
                     <div class="metric-hint">Активные процессы рассмотрения</div>
                 </div>
@@ -61,7 +59,7 @@
             </div>
         </div>
 
-        <!-- Основная панель с реальными вкладками -->
+        <!-- Основная панель с вкладками -->
         <div class="admin-shell">
             <MudTabs Elevation="0" Rounded="false" Color="Color.Transparent" ApplyEffectsToContainer="false">
 
@@ -100,7 +98,6 @@
                                 </div>
                             </MudTabPanel>
 
-
                             <!-- Навыки -->
                             <MudTabPanel Text="@($"Навыки ({_skills.Count})")">
                                 <div class="pt-4">
@@ -117,18 +114,14 @@
 
                                     <MudTable Items="FilteredSkills" Dense="true" Hover="true" Elevation="0" Outlined="true">
                                         <HeaderContent>
-                                            <MudTh Style="width: 80px; font-weight: 700;">ID</MudTh>
                                             <MudTh Style="font-weight: 700;">Название компетенции</MudTh>
-                                            <MudTh Style="width: 140px; font-weight: 700;">Тип</MudTh>
-                                            <MudTh Style="width: 100px; text-align: right; font-weight: 700;">Действия</MudTh>
+                                            <MudTh Style="width: 110px; text-align: right; font-weight: 700;">Действия</MudTh>
                                         </HeaderContent>
                                         <RowTemplate>
-                                            <MudTd>#@context.Id</MudTd>
                                             <MudTd Style="font-weight: 600; color: var(--text-primary);">@context.Name</MudTd>
-                                            <MudTd><span class="badge-tag badge-tag-skill">Hard Skill</span></MudTd>
                                             <MudTd Style="text-align: right;">
-                                                <MudIconButton Icon="@Icons.Material.Outlined.Edit" Size="Size.Small" Color="Color.Default" OnClick="() => OpenEditSkillDialogAsync(context)" Title="Редактировать" />
-                                                <MudIconButton Icon="@Icons.Material.Outlined.DeleteOutline" Size="Size.Small" Color="Color.Error" OnClick="() => DeleteSkillAsync(context)" Title="Удалить" />
+                                                <MudIconButton Icon="@Icons.Material.Outlined.Edit" Size="Size.Small" Color="Color.Default" OnClick="() => OpenEditSkillDialogAsync(context)" title="Редактировать" />
+                                                <MudIconButton Icon="@Icons.Material.Outlined.DeleteOutline" Size="Size.Small" Color="Color.Error" OnClick="() => DeleteSkillAsync(context)" title="Удалить" />
                                             </MudTd>
                                         </RowTemplate>
                                         <PagerContent>
@@ -154,11 +147,9 @@
 
                                     <MudTable Items="FilteredCities" Dense="true" Hover="true" Elevation="0" Outlined="true">
                                         <HeaderContent>
-                                            <MudTh Style="width: 80px; font-weight: 700;">ID</MudTh>
                                             <MudTh Style="font-weight: 700;">Город / Локация</MudTh>
                                         </HeaderContent>
                                         <RowTemplate>
-                                            <MudTd>#@context.Id</MudTd>
                                             <MudTd Style="font-weight: 600;">@context.Name</MudTd>
                                         </RowTemplate>
                                         <PagerContent>
@@ -184,11 +175,9 @@
 
                                     <MudTable Items="FilteredPositions" Dense="true" Hover="true" Elevation="0" Outlined="true">
                                         <HeaderContent>
-                                            <MudTh Style="width: 80px; font-weight: 700;">ID</MudTh>
                                             <MudTh Style="font-weight: 700;">Название должности</MudTh>
                                         </HeaderContent>
                                         <RowTemplate>
-                                            <MudTd>#@context.Id</MudTd>
                                             <MudTd Style="font-weight: 600;">@context.Name</MudTd>
                                         </RowTemplate>
                                         <PagerContent>
@@ -197,29 +186,11 @@
                                     </MudTable>
                                 </div>
                             </MudTabPanel>
-
-                            <!-- Воронка -->
-                            <MudTabPanel Text="@($"Воронка ({FunnelStatuses.Count})")">
-                                <div class="pt-4">
-                                    <MudTable Items="FunnelStatuses" Dense="true" Hover="true" Elevation="0" Outlined="true">
-                                        <HeaderContent>
-                                            <MudTh Style="width: 100px; font-weight: 700;">Порядок</MudTh>
-                                            <MudTh Style="font-weight: 700;">Этап воронки</MudTh>
-                                            <MudTh Style="width: 180px; font-weight: 700;">Отображение</MudTh>
-                                        </HeaderContent>
-                                        <RowTemplate>
-                                            <MudTd>Этап @context.Id</MudTd>
-                                            <MudTd Style="font-weight: 600;">@context.Name</MudTd>
-                                            <MudTd><span class="badge-tag badge-tag-funnel">@context.Name</span></MudTd>
-                                        </RowTemplate>
-                                    </MudTable>
-                                </div>
-                            </MudTabPanel>
                         </MudTabs>
                     </div>
                 </MudTabPanel>
 
-                <!-- Вкладка 2: Реальные Вакансии -->
+                <!-- Вкладка 2: Вакансии -->
                 <MudTabPanel Text="@($"Вакансии ({_vacancies.Count})")" Icon="@Icons.Material.Outlined.WorkOutline">
                     <div class="pa-6">
                         <div class="section-toolbar">
@@ -231,7 +202,6 @@
 
                         <MudTable Items="FilteredVacancies" Dense="true" Hover="true" Elevation="0" Outlined="true">
                             <HeaderContent>
-                                <MudTh Style="width: 70px; font-weight: 700;">ID</MudTh>
                                 <MudTh Style="font-weight: 700;">Название вакансии</MudTh>
                                 <MudTh Style="font-weight: 700;">Город</MudTh>
                                 <MudTh Style="font-weight: 700;">Зарплатная вилка</MudTh>
@@ -239,7 +209,6 @@
                                 <MudTh Style="font-weight: 700;">Откликов</MudTh>
                             </HeaderContent>
                             <RowTemplate>
-                                <MudTd>#@context.Id</MudTd>
                                 <MudTd Style="font-weight: 600; color: var(--text-primary);">@context.Title</MudTd>
                                 <MudTd>@(context.CityName ?? "Удаленно")</MudTd>
                                 <MudTd>
@@ -264,7 +233,7 @@
                     </div>
                 </MudTabPanel>
 
-                <!-- Вкладка 3: Реальные Кандидаты -->
+                <!-- Вкладка 3: Кандидаты -->
                 <MudTabPanel Text="@($"Кандидаты ({_candidates.Count})")" Icon="@Icons.Material.Outlined.PeopleOutline">
                     <div class="pa-6">
                         <div class="section-toolbar">
@@ -276,15 +245,12 @@
 
                         <MudTable Items="FilteredCandidates" Dense="true" Hover="true" Elevation="0" Outlined="true">
                             <HeaderContent>
-                                <MudTh Style="width: 70px; font-weight: 700;">ID</MudTh>
                                 <MudTh Style="font-weight: 700;">ФИО Кандидата</MudTh>
                                 <MudTh Style="font-weight: 700;">Желаемая позиция</MudTh>
                                 <MudTh Style="font-weight: 700;">Город</MudTh>
                                 <MudTh Style="font-weight: 700;">Контакты</MudTh>
-                                <MudTh Style="font-weight: 700;">Резюме</MudTh>
                             </HeaderContent>
                             <RowTemplate>
-                                <MudTd>#@context.Id</MudTd>
                                 <MudTd Style="font-weight: 600; color: var(--text-primary);">
                                     @($"{context.Surname} {context.Name} {context.Patronymic}".Trim())
                                 </MudTd>
@@ -292,9 +258,6 @@
                                 <MudTd>@(context.CityName ?? "—")</MudTd>
                                 <MudTd Style="font-size: 13px; color: var(--text-secondary);">
                                     @(context.Email ?? context.Phone ?? "—")
-                                </MudTd>
-                                <MudTd>
-                                    <span class="badge-tag badge-tag-neutral">@context.ResumeFilesCount файлов</span>
                                 </MudTd>
                             </RowTemplate>
                             <PagerContent>
@@ -304,7 +267,7 @@
                     </div>
                 </MudTabPanel>
 
-                <!-- Вкладка 4: Реальные Отклики -->
+                <!-- Вкладка 4: Отклики -->
                 <MudTabPanel Text="@($"Отклики ({_applications.Count})")" Icon="@Icons.Material.Outlined.AssignmentInd">
                     <div class="pa-6">
                         <div class="section-toolbar">
@@ -316,7 +279,6 @@
 
                         <MudTable Items="FilteredApplications" Dense="true" Hover="true" Elevation="0" Outlined="true">
                             <HeaderContent>
-                                <MudTh Style="width: 70px; font-weight: 700;">ID</MudTh>
                                 <MudTh Style="font-weight: 700;">Кандидат</MudTh>
                                 <MudTh Style="font-weight: 700;">Вакансия</MudTh>
                                 <MudTh Style="font-weight: 700;">Этап</MudTh>
@@ -324,7 +286,6 @@
                                 <MudTh Style="font-weight: 700;">Дата отклика</MudTh>
                             </HeaderContent>
                             <RowTemplate>
-                                <MudTd>#@context.Id</MudTd>
                                 <MudTd Style="font-weight: 600;">@context.CandidateName</MudTd>
                                 <MudTd>@context.VacancyTitle</MudTd>
                                 <MudTd><span class="badge-tag badge-tag-funnel">@context.ApplicationStatusName</span></MudTd>
@@ -339,6 +300,21 @@
                                 <MudTablePager PageSizeOptions="new int[] { 10, 25, 50 }" />
                             </PagerContent>
                         </MudTable>
+                    </div>
+                </MudTabPanel>
+
+                <!-- Вкладка 5: Журнал действий (заготовка для логов) -->
+                <MudTabPanel Text="Журнал действий" Icon="@Icons.Material.Outlined.History">
+                    <div class="pa-6">
+                        <div style="border: 1px dashed var(--border-strong); border-radius: 10px; padding: 36px 24px; text-align: center; background-color: var(--bg-elevated);">
+                            <MudIcon Icon="@Icons.Material.Outlined.ReceiptLong" Size="Size.Large" Style="color: var(--color-secondary); margin-bottom: 10px;" />
+                            <div style="font-size: 16px; font-weight: 700; color: var(--text-primary); margin-bottom: 6px;">
+                                Журнал системных событий и действий
+                            </div>
+                            <p style="font-size: 13.5px; color: var(--text-secondary); max-width: 520px; margin: 0 auto;">
+                                Раздел подготовлен для подключения аудита: здесь будут отображаться события авторизации, загрузки и разбора резюме, смены этапов откликов и ошибки интеграций.
+                            </p>
+                        </div>
                     </div>
                 </MudTabPanel>
 

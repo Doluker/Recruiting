@@ -7,7 +7,7 @@
     @if (_isLoading)
     {
         <div class="d-flex justify-center my-12">
-            <MudProgressCircular Indeterminate="true" Color="Color.Primary" />
+            <LoadingSpinner Text="Загрузка настроек..." />
         </div>
     }
     else
@@ -15,7 +15,7 @@
         <div class="es-surface">
             <!-- Header -->
             <header class="es-header">
-                <div class="es-header-icon">
+                <div class="es-header-icon" style="display: none;">
                     <MudIcon Icon="@Icons.Material.Outlined.Tune" Size="Size.Medium" />
                 </div>
                 <div class="es-title-block">
