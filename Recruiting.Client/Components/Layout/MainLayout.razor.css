@@ -432,3 +432,45 @@
 }
 
 
+
+/* Breadcrumbs */
+.rf-breadcrumbs {
+    background: transparent;
+}
+
+.rf-breadcrumbs-inner {
+    width: 100%;
+    margin: 0 auto;
+    padding: 0 0 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+}
+
+
+.rf-crumb-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--text-secondary);
+    text-decoration: none;
+    font-weight: 500;
+    transition: color 0.15s ease;
+}
+
+.rf-crumb-link:hover {
+    color: var(--color-secondary);
+}
+
+.rf-crumb-sep {
+    color: var(--color-accent);
+    font-weight: 700;
+    font-size: 14px;
+    line-height: 1;
+}
+
+.rf-crumb-current {
+    color: var(--text-primary);
+    font-weight: 600;
+}

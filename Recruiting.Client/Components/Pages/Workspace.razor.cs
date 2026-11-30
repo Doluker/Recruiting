@@ -196,8 +196,8 @@ public partial class Workspace
                     StatusId = app.ApplicationStatusId,
                     StatusName = statusTitle,
                     LastJob = candidate?.SourceName ?? "Прямой отклик",
-                    Phone = candidate?.Phone ?? "—",
-                    Telegram = candidate?.Email ?? "—",
+                    Phone = candidate?.Phone ?? "–",
+                    Telegram = candidate?.Email ?? "–",
                     Experience = candidate?.ExperienceYears.HasValue == true ? $"{candidate.ExperienceYears} лет" : "Без опыта",
                     Skills = candidate?.Skills?.Select(s => s.SkillName).ToArray() ?? Array.Empty<string>(),
                     ParsedProfile = candidate?.ParsedProfile,
@@ -238,8 +238,8 @@ public partial class Workspace
                     StatusId = 0,
                     StatusName = "Из базы",
                     LastJob = cand.SourceName,
-                    Phone = cand.Phone ?? "—",
-                    Telegram = cand.Email ?? "—",
+                    Phone = cand.Phone ?? "–",
+                    Telegram = cand.Email ?? "–",
                     Experience = cand.ExperienceYears.HasValue ? $"{cand.ExperienceYears} лет" : "Без опыта",
                     Skills = cand.Skills.Select(s => s.SkillName).ToArray()
                 });

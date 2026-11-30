@@ -6,8 +6,24 @@
 }
 
 .rf-vacancy-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
     padding-bottom: 12px;
     border-bottom: 1px solid var(--border-main, #D8DFE7);
+}
+
+.rf-vacancy-icon-badge {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background-color: var(--color-accent-light, #FAF4F0);
+    border: 1px solid var(--color-accent-border, #EEDCD3);
+    color: var(--color-accent, #C28163);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
 }
 
 .rf-vacancy-title {

@@ -1,7 +1,7 @@
 @page "/workspace"
 @attribute [Authorize(Roles = "HR")]
 
-<PageTitle>Отклики соискателей — RecruitFlow</PageTitle>
+<PageTitle>Отклики – RecruitFlow</PageTitle>
 
 <div class="workspace-wrap">
     <!-- Top Workspace Toolbar: Vacancy Selector + Action Buttons -->
@@ -12,7 +12,7 @@
                 <select class="vac-select-field" value="@_selectedVacId" @onchange="HandleVacancyChanged">
                     @foreach (var vac in _vacancies)
                     {
-                        <option value="@vac.Id">@vac.Title — @vac.ApplicationsCount @GetResponsesWord(vac.ApplicationsCount)</option>
+                        <option value="@vac.Id">@vac.Title – @vac.ApplicationsCount @GetResponsesWord(vac.ApplicationsCount)</option>
                     }
                 </select>
             </div>
@@ -53,7 +53,7 @@
                             <div class="candidate-card-top">
                                 <span class="candidate-card-role">@c.Position</span>
                                 <span class="candidate-card-salary">
-                                    @(c.MatchScore.HasValue ? $"{c.MatchScore:0}% совпадение" : "—")
+                                    @(c.MatchScore.HasValue ? $"{c.MatchScore:0}% совпадение" : "–")
                                 </span>
                             </div>
 
@@ -102,7 +102,7 @@
                                         @CurrentCand.Position · @CurrentCand.City@(string.IsNullOrWhiteSpace(CurrentCand.Age) ? "" : $" · {CurrentCand.Age}")
                                         @if (prof?.Logistics?.WorkFormats.Count > 0)
                                         {
-                                            <span> · @string.Join(", ", prof.Logistics.WorkFormats)</span>
+                                            <span> · @string.Join(", ", prof.Logistics.WorkFormats.Select(FormatWorkFormat))</span>
                                         }
                                     </div>
                                 </div>
@@ -202,7 +202,7 @@
                                             <div class="rf-exp-item">
                                                 <div class="rf-exp-head">
                                                     <span class="rf-exp-role">@exp.Role</span>
-                                                    <span class="rf-exp-period">@exp.StartDate — @exp.EndDate</span>
+                                                    <span class="rf-exp-period">@exp.StartDate – @FormatEndDate(exp.EndDate)</span>
                                                 </div>
                                                 <div class="rf-exp-company">
                                                     @exp.CompanyPlaceholder@(!string.IsNullOrEmpty(exp.Location) ? $" · {exp.Location}" : "")
@@ -275,7 +275,7 @@
                                                         <span class="rf-lang-name">@lang.Language</span>
                                                         @if (!string.IsNullOrEmpty(lang.Level))
                                                         {
-                                                            <span class="rf-lang-level">@lang.Level</span>
+                                                            <span class="rf-lang-level">@FormatLangLevel(lang.Level)</span>
                                                         }
                                                     </div>
                                                 }
@@ -324,3 +324,30 @@
         </div>
     }
 </div>
+
+@code {
+    private static string FormatWorkFormat(string format) => format.Trim().ToLowerInvariant() switch
+    {
+        "remote" => "Удалёнка",
+        "hybrid" => "Гибрид",
+        "office" => "Очно",
+        "relocation" => "Релокация",
+        _ => format
+    };
+
+    private static string FormatEndDate(string? endDate)
+    {
+        if (string.IsNullOrWhiteSpace(endDate)) return "настоящее время";
+        return endDate.Trim().Equals("present", StringComparison.OrdinalIgnoreCase)
+            ? "настоящее время"
+            : endDate;
+    }
+
+    private static string FormatLangLevel(string? level)
+    {
+        if (string.IsNullOrWhiteSpace(level)) return "";
+        return level.Trim().Equals("native", StringComparison.OrdinalIgnoreCase)
+            ? "Носитель"
+            : level;
+    }
+}

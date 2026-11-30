@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.Components.Routing;
 using MudBlazor;
 using System.Threading.Tasks;
 
@@ -12,9 +13,26 @@ namespace Recruiting.Client.Components.Layout
         private bool _profileMenuOpen = false;
         private string? _avatarUrl;
 
+        private string? CurrentBreadcrumbTitle
+        {
+            get
+            {
+                var path = Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0].Trim('/').ToLowerInvariant();
+                return path switch
+                {
+                    "workspace" => "Отклики",
+                    "admin" => "Администрирование",
+                    "settings" => "Настройки аккаунта",
+                    "profile" => "Профиль",
+                    _ => null
+                };
+            }
+        }
+
         protected override async Task OnInitializedAsync()
         {
             AuthClient.OnAvatarChanged += HandleAvatarChanged;
+            Navigation.LocationChanged += HandleLocationChanged;
             if (AuthStateTask != null)
             {
                 var authState = await AuthStateTask;
@@ -23,6 +41,12 @@ namespace Recruiting.Client.Components.Layout
                     await LoadAvatarAsync();
                 }
             }
+        }
+
+        private void HandleLocationChanged(object? sender, LocationChangedEventArgs e)
+        {
+            _profileMenuOpen = false;
+            InvokeAsync(StateHasChanged);
         }
 
         private async Task LoadAvatarAsync()
@@ -47,6 +71,7 @@ namespace Recruiting.Client.Components.Layout
         public void Dispose()
         {
             AuthClient.OnAvatarChanged -= HandleAvatarChanged;
+            Navigation.LocationChanged -= HandleLocationChanged;
         }
 
         private void ToggleProfileMenu() => _profileMenuOpen = !_profileMenuOpen;

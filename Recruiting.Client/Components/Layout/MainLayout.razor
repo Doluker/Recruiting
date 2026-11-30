@@ -92,6 +92,19 @@
 
     <!-- Main Content Area -->
     <main class="app-main">
+        @if (CurrentBreadcrumbTitle != null)
+        {
+            <nav class="rf-breadcrumbs" aria-label="Навигация">
+                <div class="rf-breadcrumbs-inner">
+                    <a href="/" class="rf-crumb-link">
+                        <MudIcon Icon="@Icons.Material.Outlined.Home" Size="Size.Small" />
+                        <span>Главная</span>
+                    </a>
+                    <span class="rf-crumb-sep">›</span>
+                    <span class="rf-crumb-current">@CurrentBreadcrumbTitle</span>
+                </div>
+            </nav>
+        }
         @Body
     </main>
 

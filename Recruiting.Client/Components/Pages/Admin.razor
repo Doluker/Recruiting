@@ -2,7 +2,7 @@
 @attribute [Authorize(Roles = "Admin")]
 @rendermode InteractiveWebAssembly
 
-<PageTitle>Администрирование — RecruitFlow</PageTitle>
+<PageTitle>Администрирование – RecruitFlow</PageTitle>
 
 <div class="admin-view-wrap">
 
@@ -214,7 +214,7 @@
                                 <MudTd>
                                     @if (context.SalaryFrom.HasValue || context.SalaryTo.HasValue)
                                     {
-                                        <span>@($"{context.SalaryFrom:N0} — {context.SalaryTo:N0} ₽")</span>
+                                        <span>@($"{context.SalaryFrom:N0} – {context.SalaryTo:N0} ₽")</span>
                                     }
                                     else
                                     {
@@ -254,10 +254,10 @@
                                 <MudTd Style="font-weight: 600; color: var(--text-primary);">
                                     @($"{context.Surname} {context.Name} {context.Patronymic}".Trim())
                                 </MudTd>
-                                <MudTd>@(context.PositionName ?? "—")</MudTd>
-                                <MudTd>@(context.CityName ?? "—")</MudTd>
+                                <MudTd>@(context.PositionName ?? "–")</MudTd>
+                                <MudTd>@(context.CityName ?? "–")</MudTd>
                                 <MudTd Style="font-size: 13px; color: var(--text-secondary);">
-                                    @(context.Email ?? context.Phone ?? "—")
+                                    @(context.Email ?? context.Phone ?? "–")
                                 </MudTd>
                             </RowTemplate>
                             <PagerContent>
@@ -290,7 +290,7 @@
                                 <MudTd>@context.VacancyTitle</MudTd>
                                 <MudTd><span class="badge-tag badge-tag-funnel">@context.ApplicationStatusName</span></MudTd>
                                 <MudTd Style="font-weight: 700; color: var(--color-secondary);">
-                                    @(context.Score.HasValue ? $"{context.Score:0}%" : "—")
+                                    @(context.Score.HasValue ? $"{context.Score:0}%" : "–")
                                 </MudTd>
                                 <MudTd Style="font-size: 13px; color: var(--text-secondary);">
                                     @context.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")

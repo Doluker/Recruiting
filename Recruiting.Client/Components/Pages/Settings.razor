@@ -1,7 +1,7 @@
 @page "/settings"
 @attribute [Authorize]
 
-<PageTitle>Настройки — RecruitFlow</PageTitle>
+<PageTitle>Настройки аккаунта – RecruitFlow</PageTitle>
 
 <div class="es-page">
     @if (_isLoading)
@@ -15,7 +15,7 @@
         <div class="es-surface">
             <!-- Header -->
             <header class="es-header">
-                <div class="es-header-icon" style="display: none;">
+                <div class="es-header-icon">
                     <MudIcon Icon="@Icons.Material.Outlined.Tune" Size="Size.Medium" />
                 </div>
                 <div class="es-title-block">
@@ -29,7 +29,7 @@
                 <div class="es-section-head">
                     <span class="es-section-title">
                         <MudIcon Icon="@Icons.Material.Outlined.DynamicFeed" Size="Size.Small" />
-                        <span>Очередь обработки резюме (RabbitMQ + AI)</span>
+                        <span>Очередь обработки резюме</span>
                     </span>
                 </div>
 
