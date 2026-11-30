@@ -1,4 +1,4 @@
-﻿using Recruiting.Shared.Enums;
+using Recruiting.Shared.Enums;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -30,7 +30,8 @@ namespace Recruiting.Shared.DTOs
     int ApplicationsCount,
     int ResumeFilesCount,
     NlpResumeResponse? ParsedProfile = null,
-    string? AnonymizedResumeText = null);
+    string? AnonymizedResumeText = null,
+    int? LatestResumeFileId = null);
 
     public record CandidateSkillDTO(int Id, int SkillId, string SkillName, int? Years);
 

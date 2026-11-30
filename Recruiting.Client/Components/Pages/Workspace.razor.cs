@@ -27,6 +27,13 @@ public partial class Workspace
 
     private bool _isLoading = true;
     private string _search = "";
+    private int _currentPage = 1;
+    private const int PageSize = 10;
+    private string SearchText
+    {
+        get => _search;
+        set { if (_search != value) { _search = value; _currentPage = 1; } }
+    }
     private string _currentStatus = "all"; // "all" или Id статуса в виде строки
     private int _selectedCandId = 0;
     private string _selectedVacId = "";
@@ -50,6 +57,13 @@ public partial class Workspace
         public int ApplicationId { get; set; }
         public string Position { get; set; } = "";
         public int Salary { get; set; }
+        public string SalaryCurrency { get; set; } = "RUB";
+        public string? SalaryTaxType { get; set; }
+        public string? GithubUrl { get; set; }
+        public string? LinkedinUrl { get; set; }
+        public int? LatestResumeFileId { get; set; }
+        public bool HasManagementExperience { get; set; }
+        public int? MaxTeamSize { get; set; }
         public string Name { get; set; } = "";
         public string City { get; set; } = "";
         public string Age { get; set; } = "";
@@ -77,6 +91,9 @@ public partial class Workspace
              c.Name.Contains(_search, StringComparison.OrdinalIgnoreCase) ||
              c.Position.Contains(_search, StringComparison.OrdinalIgnoreCase)));
 
+    private int TotalPages => Math.Max(1, (int)Math.Ceiling(FilteredList.Count() / (double)PageSize));
+    private IEnumerable<CandModel> PagedList => FilteredList.Skip((Math.Clamp(_currentPage, 1, TotalPages) - 1) * PageSize).Take(PageSize);
+    private void GoToPage(int page) => _currentPage = Math.Clamp(page, 1, TotalPages);
     private CandModel? CurrentCand => _list.FirstOrDefault(c => c.Id == _selectedCandId);
 
     protected override async Task OnInitializedAsync()
@@ -152,6 +169,15 @@ public partial class Workspace
                 PageSize: 100));
 
             var applications = appsResult?.Items ?? new List<ApplicationDTO>();
+            _currentPage = 1;
+            if (currentVacancy != null)
+            {
+                var vacIdx = _vacancies.FindIndex(v => v.Id == vacancyId);
+                if (vacIdx >= 0)
+                {
+                    _vacancies[vacIdx] = currentVacancy with { ApplicationsCount = appsResult?.Total ?? applications.Count };
+                }
+            }
             var poolResult = await CandidateService.GetCandidatesAsync(new CandidateFilter(PageSize: 100));
             var poolCandidates = poolResult?.Items ?? new List<CandidateDTO>();
             var poolById = poolCandidates.ToDictionary(c => c.Id);
@@ -202,7 +228,8 @@ public partial class Workspace
                     Skills = candidate?.Skills?.Select(s => s.SkillName).ToArray() ?? Array.Empty<string>(),
                     ParsedProfile = candidate?.ParsedProfile,
                     AnonymizedResumeText = candidate?.AnonymizedResumeText,
-                    EducationName = candidate?.EducationName ?? ""
+                    EducationName = candidate?.EducationName ?? "",
+                    LatestResumeFileId = candidate?.LatestResumeFileId
                 });
             }
 
@@ -225,6 +252,9 @@ public partial class Workspace
                         cand.EducationId).TotalScore;
                 }
 
+                if (!score.HasValue || score.Value < 60m)
+                    continue;
+
                 var fullName = $"{cand.Surname} {cand.Name} {cand.Patronymic}".Trim();
                 newCandidatesList.Add(new CandModel
                 {
@@ -241,7 +271,8 @@ public partial class Workspace
                     Phone = cand.Phone ?? "–",
                     Telegram = cand.Email ?? "–",
                     Experience = cand.ExperienceYears.HasValue ? $"{cand.ExperienceYears} лет" : "Без опыта",
-                    Skills = cand.Skills.Select(s => s.SkillName).ToArray()
+                    Skills = cand.Skills.Select(s => s.SkillName).ToArray(),
+                    LatestResumeFileId = cand.LatestResumeFileId
                 });
             }
 
@@ -373,10 +404,20 @@ public partial class Workspace
                 c.ParsedProfile = full.ParsedProfile;
                 c.AnonymizedResumeText = full.AnonymizedResumeText;
                 c.EducationName = full.EducationName ?? "";
+                c.LatestResumeFileId ??= full.LatestResumeFileId;
                 if (full.ParsedProfile?.PiiVault?.Age is int age)
                     c.Age = $"{age} лет";
-                if (full.ParsedProfile?.CandidateProfile?.Compensation.FirstOrDefault()?.AmountMin is int sal)
+                var comp = full.ParsedProfile?.CandidateProfile?.Compensation.FirstOrDefault();
+                if (comp?.AmountMin is int sal)
+                {
                     c.Salary = sal;
+                    c.SalaryCurrency = string.IsNullOrWhiteSpace(comp.Currency) ? "RUB" : comp.Currency;
+                    c.SalaryTaxType = comp.TaxType;
+                }
+                c.GithubUrl = full.ParsedProfile?.PiiVault?.Contacts?.Github;
+                c.LinkedinUrl = full.ParsedProfile?.PiiVault?.Contacts?.Linkedin;
+                c.HasManagementExperience = full.ParsedProfile?.CandidateProfile?.Management?.HasManagementExperience ?? false;
+                c.MaxTeamSize = full.ParsedProfile?.CandidateProfile?.Management?.MaxTeamSize;
             }
         }
     }

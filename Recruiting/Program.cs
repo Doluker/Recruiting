@@ -75,6 +75,7 @@ builder.Services.AddScoped<IStorageService, GarageStorageService>();
 builder.Services.AddScoped<IResumeService, ResumeService>();
 builder.Services.AddScoped<IUserSettingsService, UserSettingsService>();
 builder.Services.AddScoped<ILetterService, LetterService>();
+builder.Services.AddScoped<IActivityLogService, ActivityLogService>();
 builder.Services.AddSingleton<IPdfTextExtractor, PdfTextExtractor>();
 builder.Services.Configure<NlpOptions>(builder.Configuration.GetSection(NlpOptions.SectionName));
 builder.Services.AddHttpClient<INlpService, NlpService>((sp, client) =>

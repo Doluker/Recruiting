@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Recruiting.Interfaces;
 using Recruiting.Models;
 using Recruiting.Shared.DTOs;
@@ -133,7 +133,8 @@ public class CandidateService : ICandidateService
         return MapToDto(candidate) with
         {
             ParsedProfile = parsedProfile,
-            AnonymizedResumeText = latestResume?.ExtractedText
+            AnonymizedResumeText = latestResume?.ExtractedText,
+            LatestResumeFileId = latestResume?.Id
         };
     }
 
@@ -269,7 +270,8 @@ public class CandidateService : ICandidateService
                 cs.Years
             )).ToList(),
             c.Applications?.Count ?? 0,
-            c.ResumeFiles?.Count ?? 0
+            c.ResumeFiles?.Count ?? 0,
+            LatestResumeFileId: c.ResumeFiles?.OrderByDescending(r => r.UploadedAt).FirstOrDefault()?.Id
         );
     }
 

@@ -42,11 +42,11 @@
             <div class="candidates-column">
                 <div class="search-enclosed-box">
                     <MudIcon Icon="@Icons.Material.Outlined.Search" Size="Size.Small" Class="search-inner-icon" />
-                    <input type="text" @bind="_search" @bind:event="oninput" placeholder="Поиск по ФИО или должности..." class="search-inner-input" />
+                    <input type="text" @bind="SearchText" @bind:event="oninput" placeholder="Поиск по ФИО или должности..." class="search-inner-input" />
                 </div>
 
                 <div class="candidates-stack">
-                    @foreach (var c in FilteredList)
+                    @foreach (var c in PagedList)
                     {
                         var isSel = c.Id == _selectedCandId;
                         <div class="candidate-row-card @(isSel ? "selected" : "")" @onclick="() => SelectCandidateAsync(c)">
@@ -64,6 +64,18 @@
                         </div>
                     }
                 </div>
+                @if (TotalPages > 1)
+                {
+                    <div class="rf-pagination">
+                        <button type="button" class="rf-page-btn" disabled="@(_currentPage <= 1)" @onclick="@(() => GoToPage(_currentPage - 1))">
+                            <MudIcon Icon="@Icons.Material.Outlined.ChevronLeft" Size="Size.Small" />
+                        </button>
+                        <span class="rf-page-info">@_currentPage / @TotalPages</span>
+                        <button type="button" class="rf-page-btn" disabled="@(_currentPage >= TotalPages)" @onclick="@(() => GoToPage(_currentPage + 1))">
+                            <MudIcon Icon="@Icons.Material.Outlined.ChevronRight" Size="Size.Small" />
+                        </button>
+                    </div>
+                }
             </div>
 
             <!-- Right: Editorial Candidate Profile -->
@@ -77,6 +89,13 @@
                             <span class="rf-detail-tag">ПРОФИЛЬ КАНДИДАТА</span>
 
                             <div class="profile-action-group">
+                                @if (CurrentCand.LatestResumeFileId.HasValue)
+                                {
+                                    <a href="@($"/api/resumes/{CurrentCand.LatestResumeFileId}/download")" target="_blank" class="rf-btn-download">
+                                        <MudIcon Icon="@Icons.Material.Outlined.Download" Size="Size.Small" />
+                                        <span>Скачать PDF</span>
+                                    </a>
+                                }
                                 @if (CurrentCand.IsFromPool)
                                 {
                                     <button type="button" class="btn-invite-pool-action" @onclick="@(() => InviteFromPoolAsync(CurrentCand))">
@@ -100,15 +119,11 @@
                                     <h1 class="rf-cand-name-lg">@CurrentCand.Name</h1>
                                     <div class="rf-cand-meta-lg">
                                         @CurrentCand.Position · @CurrentCand.City@(string.IsNullOrWhiteSpace(CurrentCand.Age) ? "" : $" · {CurrentCand.Age}")
-                                        @if (prof?.Logistics?.WorkFormats.Count > 0)
-                                        {
-                                            <span> · @string.Join(", ", prof.Logistics.WorkFormats.Select(FormatWorkFormat))</span>
-                                        }
                                     </div>
                                 </div>
                                 @if (CurrentCand.Salary > 0)
                                 {
-                                    <div class="rf-cand-salary-lg">@CurrentCand.Salary.ToString("N0") ₽</div>
+                                    <div class="rf-cand-salary-lg">@($"{CurrentCand.Salary:N0} {FormatCurrency(CurrentCand.SalaryCurrency)}{FormatTax(CurrentCand.SalaryTaxType)}")</div>
                                 }
                                 else
                                 {
@@ -129,6 +144,27 @@
                                     <MudIcon Icon="@Icons.Material.Outlined.WorkOutline" Size="Size.Small" />
                                     <span>Стаж: @CurrentCand.Experience</span>
                                 </span>
+                                @if (CurrentCand.HasManagementExperience)
+                                {
+                                    <span class="rf-contact-pill">
+                                        <MudIcon Icon="@Icons.Material.Outlined.Groups" Size="Size.Small" />
+                                        <span>@(CurrentCand.MaxTeamSize.HasValue ? $"Управление до {CurrentCand.MaxTeamSize} чел." : "Опыт руководства")</span>
+                                    </span>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(CurrentCand.GithubUrl))
+                                {
+                                    <a href="@NormalizeUrl(CurrentCand.GithubUrl)" target="_blank" rel="noopener" class="rf-contact-pill rf-contact-link">
+                                        <MudIcon Icon="@Icons.Material.Outlined.Code" Size="Size.Small" />
+                                        <span>GitHub</span>
+                                    </a>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(CurrentCand.LinkedinUrl))
+                                {
+                                    <a href="@NormalizeUrl(CurrentCand.LinkedinUrl)" target="_blank" rel="noopener" class="rf-contact-pill rf-contact-link">
+                                        <MudIcon Icon="@Icons.Material.Outlined.Link" Size="Size.Small" />
+                                        <span>LinkedIn</span>
+                                    </a>
+                                }
                             </div>
                         </div>
 
@@ -326,15 +362,6 @@
 </div>
 
 @code {
-    private static string FormatWorkFormat(string format) => format.Trim().ToLowerInvariant() switch
-    {
-        "remote" => "Удалёнка",
-        "hybrid" => "Гибрид",
-        "office" => "Очно",
-        "relocation" => "Релокация",
-        _ => format
-    };
-
     private static string FormatEndDate(string? endDate)
     {
         if (string.IsNullOrWhiteSpace(endDate)) return "настоящее время";
@@ -350,4 +377,24 @@
             ? "Носитель"
             : level;
     }
+
+    private static string FormatCurrency(string? currency) => currency?.Trim().ToUpperInvariant() switch
+    {
+        "USD" => "$",
+        "EUR" => "€",
+        "KZT" => "₸",
+        _ => "₽"
+    };
+
+    private static string FormatTax(string? taxType) => taxType?.Trim().ToLowerInvariant() switch
+    {
+        "net" => " (на руки)",
+        "gross" => " (до вычета)",
+        _ => ""
+    };
+
+    private static string NormalizeUrl(string url) =>
+        url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || url.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
+            ? url
+            : $"https://{url}";
 }
