@@ -21,7 +21,7 @@
 
                 <nav class="header-nav d-none d-md-flex align-center gap-1">
                     <a href="/" class="nav-link">Главная</a>
-                    <AuthorizeView Context="auth">
+                    <AuthorizeView Roles="HR" Context="auth">
                         <Authorized>
                             <a href="workspace" class="nav-link">Отклики</a>
 
@@ -71,7 +71,7 @@
                                 <div class="profile-menu">
                                     <div class="profile-menu-header text-left">
                                         <div class="profile-menu-user">@auth.User.Identity?.Name</div>
-                                        <div class="profile-menu-role">Рекрутер</div>
+                                        <div class="profile-menu-role">@(auth.User.IsInRole("Admin") ? "Администратор" : "Рекрутер")</div>
                                     </div>
                                     <div class="menu-divider"></div>
                                     <a href="profile" class="menu-item text-left" @onclick="CloseProfileMenu">

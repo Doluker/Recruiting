@@ -33,7 +33,11 @@ namespace Recruiting.Client.Components.Pages
                 if (success)
                 {
                     Snackbar.Add("Добро пожаловать в систему!", Severity.Success);
-                    Navigation.NavigateTo("/workspace", forceLoad: true);
+                    var profile = await AuthClient.GetProfileAsync();
+                    var targetUrl = string.Equals(profile?.RoleName, "Admin", StringComparison.OrdinalIgnoreCase)
+                        ? "/admin"
+                        : "/workspace";
+                    Navigation.NavigateTo(targetUrl, forceLoad: true);
                 }
                 else
                 {
