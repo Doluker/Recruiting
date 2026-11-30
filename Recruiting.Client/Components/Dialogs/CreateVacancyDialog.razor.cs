@@ -1,33 +1,25 @@
+#nullable enable
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
-using Recruiting.Client.Interfaces;
 using Recruiting.Shared.DTOs;
 using Recruiting.Shared.Enums;
-using System;
-using System.Collections.Generic;
-using System.ComponentModel.DataAnnotations;
-using System.Linq;
-using System.Threading.Tasks;
 
-namespace Recruiting.Client.Components.Pages;
+namespace Recruiting.Client.Components.Dialogs;
 
-public partial class NewVacancy
+public partial class CreateVacancyDialog
 {
-    [Inject] private IVacancyServiceClient VacancyService { get; set; } = default!;
-    [Inject] private IDictionaryServiceClient DictionaryService { get; set; } = default!;
-    [Inject] private NavigationManager Navigation { get; set; } = default!;
-    [Inject] private ISnackbar Snackbar { get; set; } = default!;
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = null!;
+    [Parameter] public ReferenceDataDTO? References { get; set; }
 
     private bool _isLoading = true;
     private bool _isSaving = false;
-
     private ReferenceDataDTO? _references;
 
     private VacancyFormModel _model = new();
 
-    // Добавление навыка
     private int? _selectedSkillToAdd;
-    private bool _isSkillRequired = false;
+    private bool _isSkillRequired;
     private record SelectedSkillItem(int SkillId, string SkillName, bool IsRequired);
     private List<SelectedSkillItem> _selectedSkills = new();
 
@@ -42,9 +34,7 @@ public partial class NewVacancy
         [Required(ErrorMessage = "Укажите название вакансии")]
         [StringLength(200, MinimumLength = 3, ErrorMessage = "Длина названия от 3 до 200 символов")]
         public string Title { get; set; } = "";
-
         public string? Description { get; set; }
-
         public int? CityId { get; set; }
         public int? EducationId { get; set; }
         public int? SalaryFrom { get; set; }
@@ -56,7 +46,7 @@ public partial class NewVacancy
     {
         try
         {
-            _references = await DictionaryService.GetBootstrapAsync();
+            _references = References ?? await DictionaryService.GetBootstrapAsync();
         }
         catch (Exception ex)
         {
@@ -81,27 +71,13 @@ public partial class NewVacancy
         }
     }
 
-    private void RemoveSkill(int skillId)
-    {
-        _selectedSkills.RemoveAll(s => s.SkillId == skillId);
-    }
-
-    private async Task HandleSubmit()
-    {
-        // По умолчанию при нажатии Submit публикуем активную вакансию
-        await SaveVacancyAsync(isDraft: false);
-    }
-
-    private async Task SubmitWithStatus(bool isDraft)
-    {
-        await SaveVacancyAsync(isDraft);
-    }
+    private void RemoveSkill(int skillId) => _selectedSkills.RemoveAll(s => s.SkillId == skillId);
 
     private async Task SaveVacancyAsync(bool isDraft)
     {
-        if (string.IsNullOrWhiteSpace(_model.Title))
+        if (string.IsNullOrWhiteSpace(_model.Title) || _model.Title.Trim().Length < 3)
         {
-            Snackbar.Add("Введите название вакансии", Severity.Warning);
+            Snackbar.Add("Введите название вакансии (минимум 3 символа)", Severity.Warning);
             return;
         }
 
@@ -114,7 +90,6 @@ public partial class NewVacancy
         _isSaving = true;
         try
         {
-            // Статус вакансии: если черновик — Draft, иначе Active (из справочника VacancyStatuses или enum)
             var activeStatus = _references?.VacancyStatuses?.FirstOrDefault(s => s.Name.Contains("Активн", StringComparison.OrdinalIgnoreCase))?.Id
                                ?? (int)VacancyStatusEnum.Active;
             var draftStatus = _references?.VacancyStatuses?.FirstOrDefault(s => s.Name.Contains("Чернов", StringComparison.OrdinalIgnoreCase))?.Id
@@ -122,7 +97,6 @@ public partial class NewVacancy
 
             var statusId = isDraft ? draftStatus : activeStatus;
 
-            // Источник: Manual
             var sourceId = _references?.Sources?.FirstOrDefault(s => s.Name.Contains("Ручн", StringComparison.OrdinalIgnoreCase))?.Id
                            ?? (int)SourceEnum.Manual;
 
@@ -131,7 +105,7 @@ public partial class NewVacancy
                 .ToList();
 
             var request = new CreateVacancyRequest(
-                Title: _model.Title,
+                Title: _model.Title.Trim(),
                 Description: _model.Description,
                 VacancyStatusId: statusId,
                 CityId: _model.CityId,
@@ -147,7 +121,7 @@ public partial class NewVacancy
             if (success && createdId.HasValue)
             {
                 Snackbar.Add("Вакансия успешно создана!", Severity.Success);
-                Navigation.NavigateTo($"/workspace?vacId={createdId.Value}");
+                MudDialog.Close(DialogResult.Ok(createdId.Value));
             }
             else
             {
@@ -163,4 +137,6 @@ public partial class NewVacancy
             _isSaving = false;
         }
     }
+
+    private void Cancel() => MudDialog.Cancel();
 }

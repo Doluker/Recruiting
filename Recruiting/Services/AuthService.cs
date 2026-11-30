@@ -1,4 +1,4 @@
-﻿using System.Security.Claims;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
@@ -14,15 +14,18 @@ public class AuthService : IAuthService
     private readonly DataBaseContext _db;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly ICurrentUserService _currentUser;
+    private readonly IStorageService _storage;
 
     public AuthService(
         DataBaseContext db,
         IHttpContextAccessor httpContextAccessor,
-        ICurrentUserService currentUser)
+        ICurrentUserService currentUser,
+        IStorageService storage)
     {
         _db = db;
         _httpContextAccessor = httpContextAccessor;
         _currentUser = currentUser;
+        _storage = storage;
     }
 
     public async Task<(bool Success, string? Error, UserDTO? User)> RegisterAsync(RegisterRequest request)
@@ -104,8 +107,80 @@ public class AuthService : IAuthService
             user.UserName,
             user.Role.Name,
             user.IsActive,
-            user.CreatedAt
+            user.CreatedAt,
+            string.IsNullOrEmpty(user.AvatarKey) ? null : $"/api/auth/avatar/{user.Id}"
         );
+    }
+
+    public async Task<(bool Success, string? Error)> ChangePasswordAsync(ChangePasswordRequest request)
+    {
+        if (!_currentUser.UserId.HasValue)
+            return (false, "Пользователь не авторизован");
+
+        if (string.IsNullOrWhiteSpace(request.NewPassword) || request.NewPassword.Length < 6)
+            return (false, "Новый пароль должен содержать минимум 6 символов");
+
+        var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == _currentUser.UserId.Value);
+        if (user == null)
+            return (false, "Пользователь не найден");
+
+        if (!BCrypt.Net.BCrypt.Verify(request.OldPassword, user.PasswordHash))
+            return (false, "Текущий пароль указан неверно");
+
+        user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.NewPassword);
+        await _db.SaveChangesAsync();
+        return (true, null);
+    }
+
+    public async Task<(bool Success, string? Error, string? AvatarUrl)> UploadAvatarAsync(IFormFile file, CancellationToken ct = default)
+    {
+        if (!_currentUser.UserId.HasValue)
+            return (false, "Пользователь не авторизован", null);
+
+        if (file == null || file.Length == 0)
+            return (false, "Файл не выбран", null);
+
+        var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == _currentUser.UserId.Value, ct);
+        if (user == null)
+            return (false, "Пользователь не найден", null);
+
+        await using var stream = file.OpenReadStream();
+        var key = await _storage.UploadAsync(stream, $"avatar_{user.Id}_{file.FileName}", file.ContentType, file.Length, ct);
+        user.AvatarKey = key;
+        await _db.SaveChangesAsync(ct);
+
+        return (true, null, $"/api/auth/avatar/{user.Id}");
+    }
+
+    public async Task<(Stream? Stream, string ContentType)?> GetAvatarAsync(int userId, CancellationToken ct = default)
+    {
+        var user = await _db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId, ct);
+        if (user == null || string.IsNullOrWhiteSpace(user.AvatarKey))
+            return null;
+
+        var stream = await _storage.DownloadAsync(user.AvatarKey, ct);
+        var ext = Path.GetExtension(user.AvatarKey).ToLowerInvariant();
+        var contentType = ext switch
+        {
+            ".png" => "image/png",
+            ".webp" => "image/webp",
+            _ => "image/jpeg"
+        };
+        return (stream, contentType);
+    }
+
+    public async Task<bool> DeleteAvatarAsync(CancellationToken ct = default)
+    {
+        if (!_currentUser.UserId.HasValue)
+            return false;
+
+        var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == _currentUser.UserId.Value, ct);
+        if (user == null)
+            return false;
+
+        user.AvatarKey = null;
+        await _db.SaveChangesAsync(ct);
+        return true;
     }
 
     private async Task SignInUserAsync(int userId, string userName, string email, string roleName)

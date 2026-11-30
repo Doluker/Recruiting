@@ -65,6 +65,8 @@ builder.Services.Configure<RabbitMqOptions>(builder.Configuration.GetSection(Rab
 builder.Services.AddSingleton<IRabbitMqPublisher, RabbitMqPublisher>();
 builder.Services.AddScoped<IStorageService, GarageStorageService>();
 builder.Services.AddScoped<IResumeService, ResumeService>();
+builder.Services.AddScoped<IUserSettingsService, UserSettingsService>();
+builder.Services.AddScoped<ILetterService, LetterService>();
 builder.Services.AddSingleton<IPdfTextExtractor, PdfTextExtractor>();
 builder.Services.Configure<NlpOptions>(builder.Configuration.GetSection(NlpOptions.SectionName));
 builder.Services.AddHttpClient<INlpService, NlpService>((sp, client) =>

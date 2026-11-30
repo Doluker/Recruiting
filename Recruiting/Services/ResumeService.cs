@@ -1,4 +1,4 @@
-﻿using System.Security.Cryptography;
+using System.Security.Cryptography;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Recruiting.Interfaces;
@@ -13,12 +13,14 @@ public class ResumeService : IResumeService
     private readonly DataBaseContext _db;
     private readonly IStorageService _storage;
     private readonly ICurrentUserService _currentUser;
+    private readonly IRabbitMqPublisher _rabbitMq;
 
-    public ResumeService(DataBaseContext db, IStorageService storage, ICurrentUserService currentUser)
+    public ResumeService(DataBaseContext db, IStorageService storage, ICurrentUserService currentUser, IRabbitMqPublisher rabbitMq)
     {
         _db = db;
         _storage = storage;
         _currentUser = currentUser;
+        _rabbitMq = rabbitMq;
     }
 
     public async Task<UploadResumeResponse> UploadResumeAsync(IFormFile file, int? vacancyId, CancellationToken ct = default)
@@ -97,6 +99,8 @@ public class ResumeService : IResumeService
         _db.ParseJobs.Add(parseJob);
         await _db.SaveChangesAsync(ct);
 
+        await _rabbitMq.PublishParseJobAsync(parseJob.Id, ct);
+
         return new UploadResumeResponse(
             ResumeFileId: resumeFile.Id,
             IsDuplicate: false,
@@ -143,5 +147,32 @@ public class ResumeService : IResumeService
 
         var stream = await _storage.DownloadAsync(file.ObjectKey, ct);
         return (stream, file.ContentType.Name, file.OriginalFileName);
+    }
+
+    public async Task<ResumeQueueStatsDTO> GetQueueStatsAsync(CancellationToken ct = default)
+    {
+        var userId = _currentUser.UserId ?? throw new UnauthorizedAccessException();
+        var tenMinutesAgo = DateTime.UtcNow.AddMinutes(-10);
+
+        var query = _db.ParseJobs
+            .AsNoTracking()
+            .Where(j => _currentUser.IsAdmin || j.ResumeFile.OwnerId == userId);
+
+        var total = await _db.ResumeFiles
+            .AsNoTracking()
+            .CountAsync(r => _currentUser.IsAdmin || r.OwnerId == userId, ct);
+
+        var inQueue = await query.CountAsync(j =>
+            j.ParseJobStatusId == (int)ParseJobStatusEnum.Pending ||
+            j.ParseJobStatusId == (int)ParseJobStatusEnum.Running, ct);
+
+        var completed = await query.CountAsync(j =>
+            j.ParseJobStatusId == (int)ParseJobStatusEnum.Completed, ct);
+
+        var recentErrors = await query.CountAsync(j =>
+            j.ParseJobStatusId == (int)ParseJobStatusEnum.Failed &&
+            j.FinishedAt >= tenMinutesAgo, ct);
+
+        return new ResumeQueueStatsDTO(total, inQueue, completed, recentErrors);
     }
 }

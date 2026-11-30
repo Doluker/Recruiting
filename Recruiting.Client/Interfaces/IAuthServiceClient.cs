@@ -1,4 +1,4 @@
-﻿using Recruiting.Shared.DTOs;
+using Recruiting.Shared.DTOs;
 
 namespace Recruiting.Client.Interfaces
 {
@@ -9,5 +9,11 @@ namespace Recruiting.Client.Interfaces
         Task LogoutAsync();
         Task<List<UserProfileDTO>?> GetAllUsersAsync();
         Task<bool> ChangeUserRoleAsync(int userId, int roleId);
+        Task<(bool Success, string? Error)> ChangePasswordAsync(ChangePasswordRequest request);
+        Task<UserProfileDTO?> GetProfileAsync();
+        Task<(bool Success, string? Error)> UploadAvatarAsync(Microsoft.AspNetCore.Components.Forms.IBrowserFile file);
+        Task<bool> DeleteAvatarAsync();
+        event Action<string?>? OnAvatarChanged;
+        void NotifyAvatarChanged(string? avatarUrl);
     }
 }

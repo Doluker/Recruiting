@@ -18,5 +18,7 @@ builder.Services.AddScoped<IApplicationServiceClient, ApplicationServiceClient>(
 builder.Services.AddScoped<ICandidateServiceClient, CandidateServiceClient>();
 builder.Services.AddScoped<IDictionaryServiceClient, DictionaryServiceClient>();
 builder.Services.AddScoped<IResumeServiceClient, ResumeServiceClient>();
+builder.Services.AddScoped<IUserSettingsServiceClient, UserSettingsServiceClient>();
+builder.Services.AddScoped<ILetterServiceClient, LetterServiceClient>();
 
 await builder.Build().RunAsync();

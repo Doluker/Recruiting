@@ -19,6 +19,8 @@ public partial class User
 
     public bool IsActive { get; set; }
 
+    public string? AvatarKey { get; set; }
+
     public virtual ICollection<ActivityLog> ActivityLogs { get; set; } = new List<ActivityLog>();
 
     public virtual ICollection<Candidate> Candidates { get; set; } = new List<Candidate>();

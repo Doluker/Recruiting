@@ -1,0 +1,184 @@
+@page "/settings"
+@attribute [Authorize]
+
+<PageTitle>Настройки — RecruitFlow</PageTitle>
+
+<div class="es-page">
+    @if (_isLoading)
+    {
+        <div class="d-flex justify-center my-12">
+            <MudProgressCircular Indeterminate="true" Color="Color.Primary" />
+        </div>
+    }
+    else
+    {
+        <div class="es-surface">
+            <!-- Header -->
+            <header class="es-header">
+                <div class="es-header-icon">
+                    <MudIcon Icon="@Icons.Material.Outlined.Tune" Size="Size.Medium" />
+                </div>
+                <div class="es-title-block">
+                    <h1 class="es-title">Настройки аккаунта</h1>
+                    <div class="es-subtitle">Управление API-токеном hh.ru, мониторинг очереди AI-разбора и смена пароля</div>
+                </div>
+            </header>
+
+            <!-- Queue Stats Strip -->
+            <section class="es-queue-section">
+                <div class="es-section-head">
+                    <span class="es-section-title">
+                        <MudIcon Icon="@Icons.Material.Outlined.DynamicFeed" Size="Size.Small" />
+                        <span>Очередь обработки резюме (RabbitMQ + AI)</span>
+                    </span>
+                </div>
+
+                <div class="es-metrics">
+                    <div class="es-metric">
+                        <div class="es-metric-num">@(_queueStats?.TotalFiles ?? 0)</div>
+                        <div class="es-metric-label">Всего загружено</div>
+                    </div>
+                    <div class="es-metric">
+                        <div class="es-metric-num">@(_queueStats?.InQueueCount ?? 0)</div>
+                        <div class="es-metric-label">Сейчас в очереди</div>
+                    </div>
+                    <div class="es-metric">
+                        <div class="es-metric-num accent-ok">@(_queueStats?.CompletedCount ?? 0)</div>
+                        <div class="es-metric-label">Успешно разобрано</div>
+                    </div>
+                    <div class="es-metric">
+                        <div class="es-metric-num @((_queueStats?.RecentErrorsCount10Min ?? 0) > 0 ? "error" : "")">
+                            @(_queueStats?.RecentErrorsCount10Min ?? 0)
+                        </div>
+                        <div class="es-metric-label">Ошибок за 10 мин</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2-Column Editorial Body -->
+            <div class="es-columns">
+                <!-- Left Column: hh.ru Integration -->
+                <section class="es-section es-col-left">
+                    <div class="es-section-head">
+                        <span class="es-section-title">
+                            <MudIcon Icon="@Icons.Material.Outlined.Key" Size="Size.Small" />
+                            <span>Интеграция с hh.ru</span>
+                        </span>
+                        <span class="es-status-pill @(_settings?.HasHhToken == true ? "ok" : "off")">
+                            <span class="es-status-dot"></span>
+                            <span>@(_settings?.HasHhToken == true ? "Подключён" : "Не подключён")</span>
+                        </span>
+                    </div>
+
+                    <p class="es-field-hint">
+                        Токен шифруется на сервере через Data Protection API и никогда не передаётся обратно в браузер.
+                    </p>
+
+                    <div class="es-field-group">
+                        <label class="es-label">
+                            @(_settings?.HasHhToken == true ? "Новый токен hh.ru (оставьте пустым, чтобы не менять)" : "API-токен hh.ru")
+                        </label>
+                        <div class="es-input-wrap">
+                            <input type="@(_showToken ? "text" : "password")"
+                                   class="es-input es-input-with-icon"
+                                   @bind="_hhTokenInput"
+                                   @bind:event="oninput"
+                                   placeholder="Вставьте OAuth / API-токен hh.ru..." />
+                            <button type="button"
+                                    class="es-input-eye"
+                                    @onclick="() => _showToken = !_showToken"
+                                    tabindex="-1"
+                                    title="Показать / скрыть">
+                                <MudIcon Icon="@(_showToken ? Icons.Material.Outlined.VisibilityOff : Icons.Material.Outlined.Visibility)" Size="Size.Small" />
+                            </button>
+                        </div>
+
+                        @if (_settings?.HasHhToken == true)
+                        {
+                            <div class="es-meta-line">
+                                Последнее обновление: @_settings.UpdatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")
+                            </div>
+                        }
+                    </div>
+
+                    <div class="es-btn-row">
+                        @if (_settings?.HasHhToken == true)
+                        {
+                            <button type="button"
+                                    class="es-btn es-btn-danger"
+                                    @onclick="DeleteTokenAsync"
+                                    disabled="@_isSaving">
+                                <MudIcon Icon="@Icons.Material.Outlined.DeleteOutline" Size="Size.Small" />
+                                <span>Удалить токен</span>
+                            </button>
+                        }
+
+                        <button type="button"
+                                class="es-btn es-btn-primary"
+                                @onclick="SaveAsync"
+                                disabled="@(_isSaving || string.IsNullOrWhiteSpace(_hhTokenInput))">
+                            <MudIcon Icon="@Icons.Material.Outlined.Save" Size="Size.Small" />
+                            <span>@(_isSaving ? "Сохранение..." : "Сохранить")</span>
+                        </button>
+                    </div>
+                </section>
+
+                <!-- Right Column: Security -->
+                <section class="es-section">
+                    <div class="es-section-head">
+                        <span class="es-section-title">
+                            <MudIcon Icon="@Icons.Material.Outlined.Lock" Size="Size.Small" />
+                            <span>Безопасность</span>
+                        </span>
+                        <span class="es-section-note">Смена пароля</span>
+                    </div>
+
+                    <p class="es-field-hint">
+                        Используйте надёжный пароль длиной не менее 6 символов для защиты учётной записи.
+                    </p>
+
+                    <div class="es-field-group">
+                        <div class="es-form-stack">
+                            <div>
+                                <label class="es-label">Текущий пароль</label>
+                                <input type="password"
+                                       class="es-input"
+                                       @bind="_oldPassword"
+                                       @bind:event="oninput"
+                                       placeholder="Введите текущий пароль" />
+                            </div>
+                            <div class="es-form-row">
+                                <div>
+                                    <label class="es-label">Новый пароль</label>
+                                    <input type="password"
+                                           class="es-input"
+                                           @bind="_newPassword"
+                                           @bind:event="oninput"
+                                           placeholder="Минимум 6 символов" />
+                                </div>
+                                <div>
+                                    <label class="es-label">Повторите новый пароль</label>
+                                    <input type="password"
+                                           class="es-input"
+                                           @bind="_confirmPassword"
+                                           @bind:event="oninput"
+                                           placeholder="Повторите пароль" />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="es-btn-row">
+                        <button type="button"
+                                class="es-btn es-btn-primary"
+                                @onclick="ChangePasswordAsync"
+                                disabled="@(_isChangingPassword || string.IsNullOrWhiteSpace(_oldPassword) || string.IsNullOrWhiteSpace(_newPassword))">
+                            <MudIcon Icon="@Icons.Material.Outlined.Check" Size="Size.Small" />
+                            <span>@(_isChangingPassword ? "Сохранение..." : "Обновить пароль")</span>
+                        </button>
+                    </div>
+                </section>
+            </div>
+        </div>
+    }
+</div>

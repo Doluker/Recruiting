@@ -1,4 +1,4 @@
-@page "/admin"
+﻿@page "/admin"
 @attribute [Authorize(Roles = "Admin")]
 @rendermode InteractiveWebAssembly
 
@@ -227,10 +227,6 @@
                                 <MudIcon Icon="@Icons.Material.Outlined.Search" Size="Size.Small" Color="Color.Secondary" />
                                 <input type="text" @bind="_vacancySearch" @bind:event="oninput" placeholder="Поиск по названию или городу..." class="search-input-bare" />
                             </div>
-                            <a href="vacancies/new" class="btn-add-action">
-                                <MudIcon Icon="@Icons.Material.Filled.Add" Size="Size.Small" />
-                                <span>Создать вакансию</span>
-                            </a>
                         </div>
 
                         <MudTable Items="FilteredVacancies" Dense="true" Hover="true" Elevation="0" Outlined="true">

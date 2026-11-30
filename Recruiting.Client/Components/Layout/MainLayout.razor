@@ -21,10 +21,10 @@
 
                 <nav class="header-nav d-none d-md-flex align-center gap-1">
                     <a href="/" class="nav-link">Главная</a>
-                    <AuthorizeView Context="auth">
+                    <AuthorizeView Roles="HR" Context="auth">
                         <Authorized>
                             <a href="workspace" class="nav-link">Отклики</a>
-                            <a href="dashboard" class="nav-link">Аналитика</a>
+
                         </Authorized>
                     </AuthorizeView>
                     <AuthorizeView Roles="Admin">
@@ -51,7 +51,14 @@
                         <div class="profile-container">
                             <button type="button" class="profile-trigger" @onclick="ToggleProfileMenu">
                                 <div class="avatar-circle">
-                                    @(auth.User.Identity?.Name?.Substring(0, 1).ToUpper() ?? "U")
+                                    @if (!string.IsNullOrEmpty(_avatarUrl))
+                                    {
+                                        <img src="@_avatarUrl" alt="Avatar" class="avatar-circle-img" />
+                                    }
+                                    else
+                                    {
+                                        @(auth.User.Identity?.Name?.Substring(0, 1).ToUpper() ?? "U")
+                                    }
                                 </div>
                                 <span class="profile-name d-none d-sm-inline">@auth.User.Identity?.Name</span>
                                 <MudIcon Icon="@Icons.Material.Filled.ArrowDropDown" Size="Size.Small" Class="profile-chevron" />
@@ -64,7 +71,7 @@
                                 <div class="profile-menu">
                                     <div class="profile-menu-header text-left">
                                         <div class="profile-menu-user">@auth.User.Identity?.Name</div>
-                                        <div class="profile-menu-role">Рекрутер</div>
+                                        <div class="profile-menu-role">@(auth.User.IsInRole("Admin") ? "Администратор" : "Рекрутер")</div>
                                     </div>
                                     <div class="menu-divider"></div>
                                     <a href="profile" class="menu-item text-left" @onclick="CloseProfileMenu">
@@ -119,7 +126,7 @@
                     <ul class="footer-links">
                         <li><a href="/">Главная страница</a></li>
                         <li><a href="workspace">Отклики соискателей</a></li>
-                        <li><a href="dashboard">Сводная аналитика</a></li>
+
                     </ul>
                 </div>
 
