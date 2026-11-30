@@ -12,6 +12,11 @@ services:
       - "5433:5432"
     volumes:
       - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres} -d ${DB_NAME:-recruiting_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
     networks:
       - recruiting_net
 
@@ -61,6 +66,11 @@ services:
       - "15672:15672" # Веб-панель управления RabbitMQ
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
     networks:
       - recruiting_net
 
@@ -105,13 +115,20 @@ services:
       - RabbitMq__Password=${RABBITMQ_PASS:-guest}
       - RabbitMq__QueueName=resume-parsing
       - NlpService__BaseUrl=http://nlp:8000
+      - DATA_PROTECTION_KEYS_PATH=/app/dpkeys
     ports:
       - "5000:8080"
+    volumes:
+      - dpkeys_data:/app/dpkeys
     depends_on:
-      - postgres
-      - garage
-      - rabbitmq
-      - nlp
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      garage-init:
+        condition: service_completed_successfully
+      nlp:
+        condition: service_started
     networks:
       - recruiting_net
 
@@ -124,3 +141,4 @@ volumes:
   garage_meta:
   garage_data:
   rabbitmq_data:
+  dpkeys_data:

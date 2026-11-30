@@ -152,13 +152,19 @@ public partial class Workspace
                 PageSize: 100));
 
             var applications = appsResult?.Items ?? new List<ApplicationDTO>();
+            var poolResult = await CandidateService.GetCandidatesAsync(new CandidateFilter(PageSize: 100));
+            var poolCandidates = poolResult?.Items ?? new List<CandidateDTO>();
+            var poolById = poolCandidates.ToDictionary(c => c.Id);
             var newCandidatesList = new List<CandModel>();
             var appliedCandidateIds = new HashSet<int>();
 
             foreach (var app in applications)
             {
                 appliedCandidateIds.Add(app.CandidateId);
-                var candidate = await CandidateService.GetByIdAsync(app.CandidateId);
+                if (!poolById.TryGetValue(app.CandidateId, out var candidate))
+                {
+                    candidate = await CandidateService.GetByIdAsync(app.CandidateId);
+                }
                 var fullName = candidate != null
                     ? $"{candidate.Surname} {candidate.Name} {candidate.Patronymic}".Trim()
                     : app.CandidateName;
@@ -194,15 +200,13 @@ public partial class Workspace
                     Telegram = candidate?.Email ?? "—",
                     Experience = candidate?.ExperienceYears.HasValue == true ? $"{candidate.ExperienceYears} лет" : "Без опыта",
                     Skills = candidate?.Skills?.Select(s => s.SkillName).ToArray() ?? Array.Empty<string>(),
-                    ParsedProfile = candidate.ParsedProfile,
-                    AnonymizedResumeText = candidate.AnonymizedResumeText,
-                    EducationName = candidate.EducationName ?? ""
+                    ParsedProfile = candidate?.ParsedProfile,
+                    AnonymizedResumeText = candidate?.AnonymizedResumeText,
+                    EducationName = candidate?.EducationName ?? ""
                 });
             }
 
             // 2. Подходящие кандидаты из общей базы (которые ещё не откликнулись)
-            var poolResult = await CandidateService.GetCandidatesAsync(new CandidateFilter(PageSize: 100));
-            var poolCandidates = poolResult?.Items ?? new List<CandidateDTO>();
 
             foreach (var cand in poolCandidates)
             {

@@ -23,7 +23,8 @@ namespace Recruiting.Client.Services
                 var fileContent = new StreamContent(file.OpenReadStream(maxAllowedSize: 15 * 1024 * 1024));
                 fileContent.Headers.ContentType = new MediaTypeHeaderValue(file.ContentType);
                 content.Add(fileContent, "file", file.Name);
-                var response = await _http.PostAsync("api/resumes/upload", content);
+                var url = vacancyId.HasValue ? $"api/resumes/upload?vacancyId={vacancyId.Value}" : "api/resumes/upload";
+                var response = await _http.PostAsync(url, content);
                 if (response.IsSuccessStatusCode)
                 {
                     var result = await response.Content.ReadFromJsonAsync<UploadResumeResponse>();
