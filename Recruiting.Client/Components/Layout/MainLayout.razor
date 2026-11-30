@@ -20,21 +20,15 @@
                 </a>
 
                 <nav class="header-nav d-none d-md-flex align-center gap-1">
-                    <NavLink href="/" Match="NavLinkMatch.All" class="nav-link">Главная</NavLink>
-                    <AuthorizeView Roles="HR" Context="hrAuth">
+                    <a href="/" class="nav-link">Главная</a>
+                    <AuthorizeView Roles="HR" Context="auth">
                         <Authorized>
-                            <NavLink href="workspace" class="nav-link">Отклики и кандидаты</NavLink>
+                            <a href="workspace" class="nav-link">Отклики</a>
                         </Authorized>
                     </AuthorizeView>
-                    <AuthorizeView Roles="Admin" Context="admAuth">
+                    <AuthorizeView Roles="Admin">
                         <Authorized>
-                            <NavLink href="admin" class="nav-link">Администрирование</NavLink>
-                        </Authorized>
-                    </AuthorizeView>
-                    <AuthorizeView Context="userAuth">
-                        <Authorized>
-                            <NavLink href="settings" class="nav-link">Настройки</NavLink>
-                            <NavLink href="profile" class="nav-link">Профиль</NavLink>
+                            <a href="admin" class="nav-link">Администрирование</a>
                         </Authorized>
                     </AuthorizeView>
                 </nav>
@@ -119,7 +113,7 @@
                     <div class="footer-col-title">Навигация</div>
                     <ul class="footer-links">
                         <li><a href="/">Главная страница</a></li>
-                        <li><a href="workspace">Отклики и кандидаты</a></li>
+                        <li><a href="workspace">Отклики соискателей</a></li>
                     </ul>
                 </div>
 

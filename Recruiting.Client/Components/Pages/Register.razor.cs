@@ -44,7 +44,7 @@ namespace Recruiting.Client.Components.Pages
                 if (success)
                 {
                     Snackbar.Add("Аккаунт создан! Вход выполнен успешно", Severity.Success);
-                    Navigation.NavigateTo("/workspace", forceLoad: true);
+                    Navigation.NavigateTo("/workspace");
                 }
                 else
                 {

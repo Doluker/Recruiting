@@ -38,22 +38,11 @@
     {
         <!-- Main Workspace Split Grid -->
         <div class="workspace-grid">
-            <!-- Left: Search, Statuses & Candidates List -->
+            <!-- Left: Search & Candidates List -->
             <div class="candidates-column">
                 <div class="search-enclosed-box">
                     <MudIcon Icon="@Icons.Material.Outlined.Search" Size="Size.Small" Class="search-inner-icon" />
                     <input type="text" @bind="_search" @bind:event="oninput" placeholder="Поиск по ФИО или должности..." class="search-inner-input" />
-                </div>
-
-                <div class="status-segmented-bar" role="tablist">
-                    @foreach (var tab in _statusTabs)
-                    {
-                        var isAct = _currentStatus == tab.Key;
-                        <button type="button" @onclick="() => _currentStatus = tab.Key"
-                                class="status-segment-btn @(isAct ? "active" : "")">
-                            <span>@tab.Title</span>
-                        </button>
-                    }
                 </div>
 
                 <div class="candidates-stack">
@@ -77,25 +66,15 @@
                 </div>
             </div>
 
-            <!-- Right: Editorial Candidate Profile (like Home preview, expanded) -->
+            <!-- Right: Editorial Candidate Profile -->
             <div class="profile-column">
                 @if (CurrentCand != null)
                 {
                     var prof = CurrentCand.ParsedProfile?.CandidateProfile;
                     <div class="profile-main-card rf-detail-card">
-                        <!-- Topbar: Label + MatchScore + Stage / Actions -->
+                        <!-- Topbar: Label + Action -->
                         <div class="rf-detail-topbar">
-                            <div class="d-flex align-center gap-2 flex-wrap">
-                                <span class="rf-detail-tag">ПРОФИЛЬ КАНДИДАТА</span>
-                                @if (CurrentCand.MatchScore.HasValue)
-                                {
-                                    <span class="rf-match-badge">@($"{CurrentCand.MatchScore:0}%") Соответствие</span>
-                                }
-                                @if (!string.IsNullOrWhiteSpace(prof?.Grade))
-                                {
-                                    <span class="rf-grade-badge">@prof.Grade</span>
-                                }
-                            </div>
+                            <span class="rf-detail-tag">ПРОФИЛЬ КАНДИДАТА</span>
 
                             <div class="profile-action-group">
                                 @if (CurrentCand.IsFromPool)
@@ -107,17 +86,6 @@
                                 }
                                 else
                                 {
-                                    @if (FunnelStages.Count > 0)
-                                    {
-                                        <select class="rf-stage-select"
-                                                value="@CurrentCand.StatusId"
-                                                @onchange="@(async e => { if (int.TryParse(e.Value?.ToString(), out var stId)) await ChangeCandidateStageAsync(CurrentCand, stId); })">
-                                            @foreach (var st in FunnelStages)
-                                            {
-                                                <option value="@st.Id">@st.Name</option>
-                                            }
-                                        </select>
-                                    }
                                     <button type="button" class="btn-profile-danger" @onclick="@(() => RejectCandidateAsync(CurrentCand))">
                                         <span>Отказ</span>
                                     </button>
@@ -223,13 +191,13 @@
                                 </div>
                             }
 
-                            <!-- Experience Timeline -->
+                            <!-- Experience Timeline (oldest -> newest) -->
                             @if (prof.ExperienceTimeline.Count > 0)
                             {
                                 <div class="rf-detail-section">
                                     <div class="rf-block-label">Опыт работы</div>
                                     <div class="rf-exp-list">
-                                        @foreach (var exp in prof.ExperienceTimeline.OrderByDescending(e => e.StartDate ?? string.Empty))
+                                        @foreach (var exp in prof.ExperienceTimeline.OrderBy(e => e.StartDate ?? string.Empty))
                                         {
                                             <div class="rf-exp-item">
                                                 <div class="rf-exp-head">
@@ -263,35 +231,53 @@
                                 </div>
                             }
 
-                            <!-- Education, Languages & Domains -->
-                            @if (prof.Education != null || prof.SpokenLanguages.Count > 0 || prof.Domains.Count > 0 || !string.IsNullOrWhiteSpace(CurrentCand.EducationName))
+                            <!-- Education & Languages (card layout) -->
+                            @if (prof.Education != null || prof.SpokenLanguages.Count > 0 || !string.IsNullOrWhiteSpace(CurrentCand.EducationName))
                             {
                                 <div class="rf-detail-section rf-two-col-meta">
-                                    <div>
-                                        <div class="rf-block-label">Образование</div>
-                                        @if (prof.Education != null)
-                                        {
-                                            <div class="rf-edu-title">@(prof.Education.HighestDegree ?? CurrentCand.EducationName)</div>
-                                            <div class="rf-edu-sub">
-                                                @prof.Education.Institution
-                                                @(!string.IsNullOrEmpty(prof.Education.FieldOfStudy) ? $" · {prof.Education.FieldOfStudy}" : "")
-                                                @(prof.Education.GraduationYear.HasValue ? $", {prof.Education.GraduationYear}" : "")
-                                            </div>
-                                        }
-                                        else if (!string.IsNullOrWhiteSpace(CurrentCand.EducationName))
-                                        {
-                                            <div class="rf-edu-title">@CurrentCand.EducationName</div>
-                                        }
-                                    </div>
+                                    @if (prof.Education != null || !string.IsNullOrWhiteSpace(CurrentCand.EducationName))
+                                    {
+                                        <div class="rf-meta-card">
+                                            <div class="rf-block-label">Образование</div>
+                                            @if (prof.Education != null)
+                                            {
+                                                <div class="rf-exp-head mt-1">
+                                                    <span class="rf-edu-title">@(prof.Education.HighestDegree ?? CurrentCand.EducationName)</span>
+                                                    @if (prof.Education.GraduationYear.HasValue)
+                                                    {
+                                                        <span class="rf-exp-period">@prof.Education.GraduationYear</span>
+                                                    }
+                                                </div>
+                                                @if (!string.IsNullOrWhiteSpace(prof.Education.Institution))
+                                                {
+                                                    <div class="rf-edu-sub">@prof.Education.Institution</div>
+                                                }
+                                                @if (!string.IsNullOrWhiteSpace(prof.Education.FieldOfStudy))
+                                                {
+                                                    <div class="rf-edu-sub">@prof.Education.FieldOfStudy</div>
+                                                }
+                                            }
+                                            else
+                                            {
+                                                <div class="rf-edu-title mt-1">@CurrentCand.EducationName</div>
+                                            }
+                                        </div>
+                                    }
 
                                     @if (prof.SpokenLanguages.Count > 0)
                                     {
-                                        <div>
+                                        <div class="rf-meta-card">
                                             <div class="rf-block-label">Языки</div>
-                                            <div class="rf-skills-wrap">
+                                            <div class="rf-lang-list mt-1">
                                                 @foreach (var lang in prof.SpokenLanguages)
                                                 {
-                                                    <span class="rf-skill">@lang.Language@(string.IsNullOrEmpty(lang.Level) ? "" : $" ({lang.Level})")</span>
+                                                    <div class="rf-lang-row">
+                                                        <span class="rf-lang-name">@lang.Language</span>
+                                                        @if (!string.IsNullOrEmpty(lang.Level))
+                                                        {
+                                                            <span class="rf-lang-level">@lang.Level</span>
+                                                        }
+                                                    </div>
                                                 }
                                             </div>
                                         </div>
@@ -299,33 +285,16 @@
                                 </div>
                             }
 
-                            @if (prof.Domains.Count > 0 || prof.Certifications.Count > 0)
+                            @if (prof.Certifications.Count > 0)
                             {
-                                <div class="rf-detail-section rf-two-col-meta">
-                                    @if (prof.Domains.Count > 0)
-                                    {
-                                        <div>
-                                            <div class="rf-block-label">Доменные области</div>
-                                            <div class="rf-skills-wrap">
-                                                @foreach (var d in prof.Domains)
-                                                {
-                                                    <span class="rf-skill">@d</span>
-                                                }
-                                            </div>
-                                        </div>
-                                    }
-                                    @if (prof.Certifications.Count > 0)
-                                    {
-                                        <div>
-                                            <div class="rf-block-label">Сертификаты</div>
-                                            <div class="rf-skills-wrap">
-                                                @foreach (var cert in prof.Certifications)
-                                                {
-                                                    <span class="rf-skill">@cert</span>
-                                                }
-                                            </div>
-                                        </div>
-                                    }
+                                <div class="rf-detail-section">
+                                    <div class="rf-block-label">Сертификаты</div>
+                                    <div class="rf-skills-wrap">
+                                        @foreach (var cert in prof.Certifications)
+                                        {
+                                            <span class="rf-skill">@cert</span>
+                                        }
+                                    </div>
                                 </div>
                             }
                         }
