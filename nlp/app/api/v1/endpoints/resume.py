@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from app.schemas.anonymization import AnonymizeRequest
 from app.schemas.resume import ParsedResumeResponse
 from app.services.pipeline_service import ResumePipelineService
@@ -13,4 +13,7 @@ async def parse_resume(
     request: AnonymizeRequest,
     pipeline: ResumePipelineService = Depends(get_pipeline)
 ):
-    return await pipeline.process_resume(request.text)
+    try:
+        return await pipeline.process_resume(request.text)
+    except RuntimeError as e:
+        raise HTTPException(status_code=502, detail=str(e))

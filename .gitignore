@@ -57,6 +57,7 @@ appsettings.*.Local.json
 *.env
 .env.env.*
 secrets.json
+dpkeys/
 *.pfx
 *.key
 *.pem

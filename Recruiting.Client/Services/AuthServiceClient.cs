@@ -29,7 +29,7 @@ namespace Recruiting.Client.Services
                     }
                 }
                 var error = await response.Content.ReadFromJsonAsync<ApiError>();
-                return (false, error?.Message ?? "РќРµРІРµСЂРЅС‹Р№ Р»РѕРіРёРЅ РёР»Рё РїР°СЂРѕР»СЊ");
+                return (false, error?.Message ?? "Неверный логин или пароль");
             }
             catch (Exception ex)
             {
@@ -51,7 +51,7 @@ namespace Recruiting.Client.Services
                     }
                 }
                 var error = await response.Content.ReadFromJsonAsync<ApiError>();
-                return (false, error?.Message ?? "РћС€РёР±РєР° СЂРµРіРёСЃС‚СЂР°С†РёРё");
+                return (false, error?.Message ?? "Ошибка регистрации");
             }
             catch (Exception ex)
             {
@@ -85,7 +85,7 @@ namespace Recruiting.Client.Services
             var response = await _http.PostAsJsonAsync("api/auth/change-password", request);
             if (response.IsSuccessStatusCode) return (true, null);
             var err = await response.Content.ReadFromJsonAsync<ApiError>();
-            return (false, err?.Message ?? "РћС€РёР±РєР° СЃРјРµРЅС‹ РїР°СЂРѕР»СЏ");
+            return (false, err?.Message ?? "Ошибка смены пароля");
         }
 
         public async Task<UserProfileDTO?> GetProfileAsync()
@@ -113,7 +113,7 @@ namespace Recruiting.Client.Services
                 var response = await _http.PostAsync("api/auth/avatar", content);
                 if (response.IsSuccessStatusCode) return (true, null);
                 var err = await response.Content.ReadFromJsonAsync<ApiError>();
-                return (false, err?.Message ?? "РћС€РёР±РєР° Р·Р°РіСЂСѓР·РєРё Р°РІР°С‚Р°СЂРєРё");
+                return (false, err?.Message ?? "Ошибка загрузки аватарки");
             }
             catch (Exception ex)
             {

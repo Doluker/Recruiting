@@ -48,9 +48,9 @@ SYSTEM_PROMPT = """Ты — экспертный HR-аналитик и техн
     }
   ],
   "education": {
-    "highest_degree": "строка",
+    "highest_degree": "строго одно из значений: Среднее | Среднее специальное | Неоконченное высшее | Высшее | Бакалавр | Магистр | Аспирантура / PhD (или null)",
     "institution": "вуз",
-    "field_of_study": "строго одно из значений: Среднее | Среднее специальное | Неоконченное высшее | Высшее | Бакалавр | Магистр | Аспирантура / PhD (или null)",
+    "field_of_study": "строка (специальность / направление) или null",
     "graduation_year": целое число или null
   },
   "certifications": ["список сертификатов"],
@@ -115,8 +115,4 @@ class LLMService:
             return CandidateProfile(**data)
 
         except Exception as e:
-            return CandidateProfile(
-                ai_assessment=AiAssessment(
-                    summary=f"Ошибка обработки нейросетью: {str(e)}"
-                )
-            )
+            raise RuntimeError(f"Ошибка обработки нейросетью: {str(e)}") from e

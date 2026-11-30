@@ -205,7 +205,7 @@ namespace Recruiting.Background
                         await db.SaveChangesAsync(ct);
 
                         // Привязка навыков (создаем отсутствующие в справочнике)
-                        var skillNames = profile.Skills?.GetAllSkills().ToList() ?? new List<string>();
+                        var skillNames = (profile.Skills?.GetAllSkills() ?? Enumerable.Empty<string>()).Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
                         if (skillNames.Count > 0)
                         {
                             var lowerNames = skillNames.Select(s => s.ToLower()).ToList();
@@ -307,8 +307,6 @@ namespace Recruiting.Background
 
                 job.FinishedAt = DateTime.UtcNow;
                 await db.SaveChangesAsync(ct);
-                job.FinishedAt = DateTime.UtcNow;
-                await db.SaveChangesAsync(ct);
                 _logger.LogInformation("Резюме #{ResumeFileId} успешно обработано и кандидат сохранён.", job.ResumeFileId);
             }
             catch (Exception ex)
@@ -324,6 +322,8 @@ namespace Recruiting.Background
                 {
                     job.ParseJobStatusId = (int)ParseJobStatusEnum.Pending;
                     job.LockedUntil = null;
+                    await db.SaveChangesAsync(ct);
+                    return false;
                 }
                 await db.SaveChangesAsync(ct);
             }
