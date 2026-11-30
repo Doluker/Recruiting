@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json.Serialization;
@@ -91,6 +91,9 @@ namespace Recruiting.Shared.DTOs
         [JsonPropertyName("avg_tenure_months")]
         public int? AvgTenureMonths { get; set; }
 
+        [JsonPropertyName("management")]
+        public NlpManagement? Management { get; set; }
+
         [JsonPropertyName("compensation")]
         public List<NlpCompensation> Compensation { get; set; } = new();
 
@@ -117,6 +120,18 @@ namespace Recruiting.Shared.DTOs
 
         [JsonPropertyName("ai_assessment")]
         public NlpAiAssessment? AiAssessment { get; set; }
+    }
+
+    public class NlpManagement
+    {
+        [JsonPropertyName("has_management_experience")]
+        public bool HasManagementExperience { get; set; }
+
+        [JsonPropertyName("max_team_size")]
+        public int? MaxTeamSize { get; set; }
+
+        [JsonPropertyName("managed_roles")]
+        public List<string> ManagedRoles { get; set; } = new();
     }
 
     public class NlpCompensation

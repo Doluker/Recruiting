@@ -1,4 +1,4 @@
-﻿using Recruiting.Client.Interfaces;
+using Recruiting.Client.Interfaces;
 using Recruiting.Shared.DTOs;
 using System.Net.Http.Json;
 
@@ -25,7 +25,7 @@ namespace Recruiting.Client.Services
         }
         public async Task<(bool Success, string? Error)> ChangeStageAsync(int applicationId, ChangeStageRequest request)
         {
-            var response = await _http.PutAsJsonAsync($"api/applications/{applicationId}/stage", request);
+            var response = await _http.PostAsJsonAsync($"api/applications/{applicationId}/stage", request);
             if (response.IsSuccessStatusCode) return (true, null);
             var err = await response.Content.ReadFromJsonAsync<ApiError>();
             return (false, err?.Message ?? "Ошибка изменения этапа");

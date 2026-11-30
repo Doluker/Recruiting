@@ -19,6 +19,7 @@ public partial class Admin
     [Inject] private IApplicationServiceClient ApplicationService { get; set; } = default!;
     [Inject] private IDialogService DialogService { get; set; } = default!;
     [Inject] private IAuthServiceClient AuthService { get; set; } = default!;
+    [Inject] private IActivityLogServiceClient ActivityLogService { get; set; } = default!;
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
     private bool _isLoading = true;
     private ReferenceDataDTO? _references;
@@ -34,6 +35,7 @@ public partial class Admin
     private List<VacancyDTO> _vacancies = new();
     private List<CandidateDTO> _candidates = new();
     private List<ApplicationDTO> _applications = new();
+    private List<ActivityLogDTO> _logs = new();
     private string _vacancySearch = "";
     private string _candidateSearch = "";
     private string _applicationSearch = "";
@@ -86,6 +88,8 @@ public partial class Admin
             _applications = appResult?.Items?.ToList() ?? new();
             var users = await AuthService.GetAllUsersAsync();
             _users = users ?? new();
+            var logsResult = await ActivityLogService.GetLogsAsync(1, 50);
+            _logs = logsResult?.Items?.ToList() ?? new();
         }
         catch (Exception ex)
         {

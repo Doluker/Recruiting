@@ -14,13 +14,15 @@ public class ResumeService : IResumeService
     private readonly IStorageService _storage;
     private readonly ICurrentUserService _currentUser;
     private readonly IRabbitMqPublisher _rabbitMq;
+    private readonly IActivityLogService _activityLog;
 
-    public ResumeService(DataBaseContext db, IStorageService storage, ICurrentUserService currentUser, IRabbitMqPublisher rabbitMq)
+    public ResumeService(DataBaseContext db, IStorageService storage, ICurrentUserService currentUser, IRabbitMqPublisher rabbitMq, IActivityLogService activityLog)
     {
         _db = db;
         _storage = storage;
         _currentUser = currentUser;
         _rabbitMq = rabbitMq;
+        _activityLog = activityLog;
     }
 
     public async Task<UploadResumeResponse> UploadResumeAsync(IFormFile file, int? vacancyId, CancellationToken ct = default)
@@ -100,6 +102,7 @@ public class ResumeService : IResumeService
         await _db.SaveChangesAsync(ct);
 
         await _rabbitMq.PublishParseJobAsync(parseJob.Id, ct);
+        await _activityLog.LogAsync("Загрузка резюме", "ResumeFile", resumeFile.Id, resumeFile.OriginalFileName, ownerId, ct);
 
         return new UploadResumeResponse(
             ResumeFileId: resumeFile.Id,

@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Recruiting.Interfaces;
 using Recruiting.Models;
 using Recruiting.Shared.DTOs;
@@ -10,10 +10,12 @@ namespace Recruiting.Services
     {
         private readonly DataBaseContext _db;
         private readonly ICurrentUserService _currentUser;
-        public VacancyService(DataBaseContext db, ICurrentUserService currentUser)
+        private readonly IActivityLogService _activityLog;
+        public VacancyService(DataBaseContext db, ICurrentUserService currentUser, IActivityLogService activityLog)
         {
             _db = db;
             _currentUser = currentUser;
+            _activityLog = activityLog;
         }
         public async Task<PagedResult<VacancyDTO>> GetVacanciesAsync(VacancyFilter filter)
         {
@@ -130,6 +132,7 @@ namespace Recruiting.Services
             }
             _db.Vacancies.Add(vacancy);
             await _db.SaveChangesAsync();
+            await _activityLog.LogAsync("Создание вакансии", "Vacancy", vacancy.Id, vacancy.Title);
             return (true, null, vacancy.Id);
         }
         public async Task<(bool Success, string? Error)> UpdateVacancyAsync(int id, UpdateVacancyRequest request)

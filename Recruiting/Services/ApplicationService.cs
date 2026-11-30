@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Recruiting.Interfaces;
 using Recruiting.Models;
 using Recruiting.Shared.DTOs;
@@ -10,10 +10,12 @@ namespace Recruiting.Services
     {
         private readonly DataBaseContext _db;
         private readonly ICurrentUserService _currentUser;
-        public ApplicationService(DataBaseContext db, ICurrentUserService currentUser)
+        private readonly IActivityLogService _activityLog;
+        public ApplicationService(DataBaseContext db, ICurrentUserService currentUser, IActivityLogService activityLog)
         {
             _db = db;
             _currentUser = currentUser;
+            _activityLog = activityLog;
         }
         public async Task<PagedResult<ApplicationDTO>> GetApplicationsAsync(ApplicationFilter filter)
         {
@@ -115,6 +117,7 @@ namespace Recruiting.Services
                 app.RejectReason = request.Comment;
             }
             await _db.SaveChangesAsync();
+            await _activityLog.LogAsync(request.ToStatusId == (int)FunnelStatusEnum.Rejected ? "Отказ по отклику" : "Смена этапа отклика", "Application", app.Id, $"Этап #{oldStatusId} -> #{request.ToStatusId}");
             return (true, null);
         }
         public async Task<(bool Success, string? Error)> DeleteApplicationAsync(int id)
@@ -128,6 +131,7 @@ namespace Recruiting.Services
                 return (false, "У вас нет прав на удаление этого отклика");
             _db.Applications.Remove(app);
             await _db.SaveChangesAsync();
+            await _activityLog.LogAsync("Удаление отклика", "Application", app.Id);
             return (true, null);
         }
         private static ApplicationDTO MapToDto(Application a)

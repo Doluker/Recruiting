@@ -37,7 +37,7 @@ SYSTEM_PROMPT = """Ты — экспертный HR-аналитик и техн
   "domains": ["доменные области, например FinTech & Payments"],
   "experience_timeline": [
     {
-      "company_placeholder": "[ОРГАНИЗАЦИЯ_1] (как указано в тексте)",
+      "company_placeholder": "название компании (как указано в тексте)",
       "location": "город / формат",
       "role": "должность",
       "start_date": "YYYY-MM",
@@ -71,6 +71,7 @@ SYSTEM_PROMPT = """Ты — экспертный HR-аналитик и техн
 }
 
 Отвечай ТОЛЬКО валидным JSON. Если данных нет, используй null или пустой массив [].
+В блоке skills указывай только короткие каноничные теги технологий (1-2 слова, например: "C#", ".NET", "PostgreSQL", "React", "TypeScript", "Docker", "Python") без описаний, версий и дублей.
 Все текстовые описания (location, citizenship, key_metrics, summary, strengths, risks_or_notes) пиши строго на русском языке.
 """
 

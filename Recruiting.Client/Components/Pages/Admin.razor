@@ -303,18 +303,43 @@
                     </div>
                 </MudTabPanel>
 
-                <!-- Вкладка 5: Журнал действий (заготовка для логов) -->
-                <MudTabPanel Text="Журнал действий" Icon="@Icons.Material.Outlined.History">
+                <!-- Вкладка 5: Журнал действий -->
+                <MudTabPanel Text="@($"Журнал действий ({_logs.Count})")" Icon="@Icons.Material.Outlined.History">
                     <div class="pa-6">
-                        <div style="border: 1px dashed var(--border-strong); border-radius: 10px; padding: 36px 24px; text-align: center; background-color: var(--bg-elevated);">
-                            <MudIcon Icon="@Icons.Material.Outlined.ReceiptLong" Size="Size.Large" Style="color: var(--color-secondary); margin-bottom: 10px;" />
-                            <div style="font-size: 16px; font-weight: 700; color: var(--text-primary); margin-bottom: 6px;">
-                                Журнал системных событий и действий
+                        @if (_logs.Count == 0)
+                        {
+                            <div style="border: 1px dashed var(--border-strong); border-radius: 10px; padding: 36px 24px; text-align: center; background-color: var(--bg-elevated);">
+                                <MudIcon Icon="@Icons.Material.Outlined.ReceiptLong" Size="Size.Large" Style="color: var(--color-secondary); margin-bottom: 10px;" />
+                                <div style="font-size: 16px; font-weight: 700; color: var(--text-primary); margin-bottom: 6px;">
+                                    Событий пока нет
+                                </div>
+                                <p style="font-size: 13.5px; color: var(--text-secondary); max-width: 520px; margin: 0 auto;">
+                                    Здесь будут отображаться события создания вакансий, загрузки резюме и смены этапов откликов.
+                                </p>
                             </div>
-                            <p style="font-size: 13.5px; color: var(--text-secondary); max-width: 520px; margin: 0 auto;">
-                                Раздел подготовлен для подключения аудита: здесь будут отображаться события авторизации, загрузки и разбора резюме, смены этапов откликов и ошибки интеграций.
-                            </p>
-                        </div>
+                        }
+                        else
+                        {
+                            <MudTable Items="_logs" Dense="true" Hover="true" Elevation="0" Outlined="true">
+                                <HeaderContent>
+                                    <MudTh Style="font-weight: 700;">Время</MudTh>
+                                    <MudTh Style="font-weight: 700;">Пользователь</MudTh>
+                                    <MudTh Style="font-weight: 700;">Действие</MudTh>
+                                    <MudTh Style="font-weight: 700;">Детали</MudTh>
+                                </HeaderContent>
+                                <RowTemplate>
+                                    <MudTd Style="font-size: 13px; color: var(--text-secondary); white-space: nowrap;">
+                                        @context.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")
+                                    </MudTd>
+                                    <MudTd Style="font-weight: 600;">@(context.UserName ?? "Система")</MudTd>
+                                    <MudTd><span class="badge-tag badge-tag-funnel">@context.Action</span></MudTd>
+                                    <MudTd Style="color: var(--text-secondary);">@(context.Details ?? "–")</MudTd>
+                                </RowTemplate>
+                                <PagerContent>
+                                    <MudTablePager PageSizeOptions="new int[] { 10, 25, 50 }" />
+                                </PagerContent>
+                            </MudTable>
+                        }
                     </div>
                 </MudTabPanel>
 

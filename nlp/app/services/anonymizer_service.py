@@ -164,13 +164,13 @@ class AnonymizerService:
                 addr_part = match.group().strip()
                 spans_to_replace.append((match.start(), match.end(), settings.MASK_LOC))
 
-            # Юрлица с нумерацией [ОРГАНИЗАЦИЯ_1], [ОРГАНИЗАЦИЯ_2]...
-            for regex in (RegexCleaner.LEGAL_ORG_PREFIX, RegexCleaner.LEGAL_ORG_SUFFIX):
-                for match in regex.finditer(current_line):
-                    org = match.group().strip()
-                    if org not in org_to_placeholder:
-                        org_to_placeholder[org] = f"[ОРГАНИЗАЦИЯ_{len(org_to_placeholder) + 1}]"
-                    spans_to_replace.append((match.start(), match.end(), org_to_placeholder[org]))
+            # Названия организаций не маскируем, чтобы в опыте работы отображались реальные компании
+
+
+
+
+
+
 
             # Исключаем пересечения
             non_overlapping = []

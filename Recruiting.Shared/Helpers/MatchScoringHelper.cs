@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 
@@ -55,19 +55,18 @@ namespace Recruiting.Shared.Helpers
                     ? 100m
                     : Math.Round((decimal)candExp / requiredExpYears.Value * 100m, 2);
             }
-            // 3. Образование (вес 15%, Id в сидере идут по возрастанию уровня 1..7)
+            // 3. Образование (вес 15%, Id в сидере идут по возрастанию уровня 1..7, null = 0)
             decimal eduScore;
-            if (!requiredEducationId.HasValue)
+            if (!requiredEducationId.HasValue || requiredEducationId.Value <= 0)
             {
                 eduScore = 100m;
             }
-            else if (!candidateEducationId.HasValue)
-            {
-                eduScore = 50m;
-            }
             else
             {
-                eduScore = candidateEducationId.Value >= requiredEducationId.Value ? 100m : 50m;
+                var candEdu = Math.Max(0, candidateEducationId ?? 0);
+                eduScore = candEdu >= requiredEducationId.Value
+                    ? 100m
+                    : Math.Round((decimal)candEdu / requiredEducationId.Value * 100m, 2);
             }
             var total = Math.Round(skillsScore * 0.60m + expScore * 0.25m + eduScore * 0.15m, 2);
             total = Math.Clamp(total, 0m, 100m);

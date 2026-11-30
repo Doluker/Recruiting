@@ -205,7 +205,7 @@ namespace Recruiting.Background
                         await db.SaveChangesAsync(ct);
 
                         // Привязка навыков (создаем отсутствующие в справочнике)
-                        var skillNames = (profile.Skills?.GetAllSkills() ?? Enumerable.Empty<string>()).Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+                        var skillNames = (profile.Skills?.GetAllSkills() ?? Enumerable.Empty<string>()).Select(NormalizeSkillName).Where(s => !string.IsNullOrEmpty(s)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
                         if (skillNames.Count > 0)
                         {
                             var lowerNames = skillNames.Select(s => s.ToLower()).ToList();
@@ -328,6 +328,39 @@ namespace Recruiting.Background
                 await db.SaveChangesAsync(ct);
             }
             return true;
+        }
+
+        private static readonly Dictionary<string, string> SkillAliases = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["js"] = "JavaScript",
+            ["ts"] = "TypeScript",
+            ["postgres"] = "PostgreSQL",
+            ["postgre"] = "PostgreSQL",
+            ["postgresql"] = "PostgreSQL",
+            ["csharp"] = "C#",
+            ["c #"] = "C#",
+            ["dotnet"] = ".NET",
+            [".net core"] = ".NET",
+            ["asp.net core"] = "ASP.NET Core",
+            ["k8s"] = "Kubernetes",
+            ["react.js"] = "React",
+            ["reactjs"] = "React",
+            ["vue.js"] = "Vue",
+            ["vuejs"] = "Vue",
+            ["node.js"] = "Node.js",
+            ["nodejs"] = "Node.js",
+            ["golang"] = "Go",
+            ["mssql"] = "MS SQL Server",
+            ["ms sql"] = "MS SQL Server"
+        };
+
+        private static string NormalizeSkillName(string raw)
+        {
+            if (string.IsNullOrWhiteSpace(raw)) return string.Empty;
+            var cleaned = string.Join(" ", raw.Trim().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+            if (cleaned.Length > 35 || cleaned.Split(' ').Length > 3)
+                return string.Empty;
+            return SkillAliases.TryGetValue(cleaned, out var canonical) ? canonical : cleaned;
         }
     }
 }
