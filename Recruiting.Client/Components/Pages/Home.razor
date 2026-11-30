@@ -2,245 +2,296 @@
 
 <PageTitle>RecruitFlow — Интеллектуальный разбор резюме и подбор персонала</PageTitle>
 
-<div class="landing-page">
-    <!-- 1. Full-bleed Hero Section (как в референсе «Мебель Тимохи» — от края до края) -->
-    <section class="hero-section">
-        <div class="hero-content-wrap">
-            <h1 class="hero-title">
-                Создайте сильную <span class="hero-accent-text">команду</span>
-            </h1>
+<div class="rf-home">
+    <!-- 1. Editorial Split-Hero -->
+    <section class="rf-hero-surface">
+        <div class="rf-hero-grid">
+            <div class="rf-hero-left">
+                <h1 class="rf-hero-title">
+                    Отбор сильных <span class="rf-accent">кандидатов</span> без ручной рутины
+                </h1>
 
-            <p class="hero-subtitle">
-                Интеллектуальная платформа автоматического разбора резюме, извлечения ключевых навыков и быстрого отбора лучших кандидатов
-            </p>
+                <p class="rf-hero-subtitle">
+                    Загрузите PDF-резюме — система автоматически скроет личные данные, извлечёт опыт и ключевые навыки и сразу покажет, насколько кандидат подходит под вашу вакансию.
+                </p>
 
-            <!-- 3 компактных полупрозрачных бейджа поверх фото (как в референсе) -->
-            <div class="hero-pill-badges">
-                <div class="hero-pill-card">
-                    <MudIcon Icon="@Icons.Material.Outlined.FlashOn" Size="Size.Medium" Class="pill-icon" />
-                    <div class="pill-title">Мгновенный разбор</div>
+                <div class="rf-hero-actions">
+                    <AuthorizeView>
+                        <Authorized>
+                            <a href="/workspace" class="rf-btn rf-btn-primary">
+                                <MudIcon Icon="@Icons.Material.Outlined.ViewKanban" Size="Size.Small" />
+                                <span>Перейти к кандидатам</span>
+                            </a>
+                        </Authorized>
+                        <NotAuthorized>
+                            <a href="/register" class="rf-btn rf-btn-primary">
+                                <span>Начать работу</span>
+                                <MudIcon Icon="@Icons.Material.Outlined.ArrowForward" Size="Size.Small" />
+                            </a>
+                        </NotAuthorized>
+                    </AuthorizeView>
                 </div>
 
-                <div class="hero-pill-card">
-                    <MudIcon Icon="@Icons.Material.Outlined.CheckCircleOutline" Size="Size.Medium" Class="pill-icon" />
-                    <div class="pill-title">Оценка навыков</div>
-                </div>
-
-                <div class="hero-pill-card">
-                    <MudIcon Icon="@Icons.Material.Outlined.Shield" Size="Size.Medium" Class="pill-icon" />
-                    <div class="pill-title">Единая база</div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- 2. НАГЛЯДНОЕ СРАВНЕНИЕ (Было vs Стало) — без лишних декоративных линий -->
-    <section class="section-container">
-        <div class="section-header-clean text-center">
-            <h2 class="section-title-clean">Почему стоит использовать RecruitFlow</h2>
-            <p class="section-desc-clean">
-                Сравнение классического ручного чтения откликов и работы с автоматизированной системой
-            </p>
-        </div>
-
-        <div class="visual-compare-container">
-            <!-- Блок «БЫЛО: Ручной разбор» -->
-            <div class="compare-box box-before">
-                <div class="compare-box-header">
-                    <div class="d-flex align-center gap-2">
-                        <span class="compare-icon-status err">✕</span>
-                        <span class="compare-box-heading">Ручной разбор резюме</span>
+                <div class="rf-hero-metrics">
+                    <div class="rf-metric-cell">
+                        <div class="rf-metric-value">~10 сек</div>
+                        <div class="rf-metric-label">Полный разбор резюме</div>
                     </div>
-                    <span class="time-label bad">~25 минут на файл</span>
-                </div>
-
-                <div class="mock-doc-sheet">
-                    <div class="mock-file-header">
-                        <span class="file-name-text">Резюме_Frontend_финал_2026.pdf</span>
-                        <span class="file-pages-text">4 страницы</span>
+                    <div class="rf-metric-cell">
+                        <div class="rf-metric-value">До 95%</div>
+                        <div class="rf-metric-label">Экономии времени на отборе</div>
                     </div>
-
-                    <div class="mock-file-content">
-                        <div class="mock-line text-muted">Сведения о соискателе...</div>
-                        <div class="mock-warning-note">
-                            Контакты и опыт разбросаны по многостраничному документу
-                        </div>
-                        <div class="mock-chaos-tags">
-                            <span class="chaos-tag">React 18</span>
-                            <span class="chaos-tag">CSS</span>
-                            <span class="chaos-tag">MS Word</span>
-                            <span class="chaos-tag">TypeScript</span>
-                            <span class="chaos-tag">Английский B2</span>
-                            <span class="chaos-tag">Git</span>
-                        </div>
-                        <div class="mock-line text-muted">Опыт работы: 2021 — н.в., различные проекты...</div>
-                    </div>
-
-                    <div class="mock-file-drawbacks">
-                        <div class="drawback-item">
-                            <MudIcon Icon="@Icons.Material.Filled.Close" Size="Size.Small" Class="drawback-icon" />
-                            <span>Рекрутер вручную копирует телефон и почту в таблицы</span>
-                        </div>
-                        <div class="drawback-item">
-                            <MudIcon Icon="@Icons.Material.Filled.Close" Size="Size.Small" Class="drawback-icon" />
-                            <span>Нет быстрой и объективной оценки соответствия вакансии</span>
-                        </div>
-                        <div class="drawback-item">
-                            <MudIcon Icon="@Icons.Material.Filled.Close" Size="Size.Small" Class="drawback-icon" />
-                            <span>Усталость глаз и потеря сильных кандидатов в потоке</span>
-                        </div>
+                    <div class="rf-metric-cell">
+                        <div class="rf-metric-value">Точный расчёт</div>
+                        <div class="rf-metric-label">Оценка по навыкам и опыту</div>
                     </div>
                 </div>
             </div>
 
-            <!-- Разделитель-трансформация -->
-            <div class="compare-middle-divider">
-                <div class="middle-card">
-                    <img src="images/logo.png" alt="RecruitFlow" class="middle-logo-img" />
-                    <span class="middle-title">Умный анализ</span>
-                    <span class="middle-speed">0.4 сек</span>
-                </div>
-            </div>
-
-            <!-- Блок «СТАЛО: RecruitFlow» -->
-            <div class="compare-box box-after">
-                <div class="compare-box-header">
-                    <div class="d-flex align-center gap-2">
-                        <span class="compare-icon-status ok">✓</span>
-                        <span class="compare-box-heading">С платформой RecruitFlow</span>
+            <!-- Правая колонка: живое превью карточки кандидата -->
+            <div class="rf-hero-right">
+                <div class="rf-preview-card">
+                    <div class="rf-preview-topbar">
+                        <span class="rf-preview-tag">РЕЗУЛЬТАТ АНАЛИЗА</span>
+                        <span class="rf-match-badge">96% Соответствие</span>
                     </div>
-                    <span class="time-label good">0.4 секунды</span>
-                </div>
 
-                <div class="mock-structured-sheet">
-                    <div class="cand-top-info">
+                    <div class="rf-cand-head">
                         <div>
-                            <div class="d-flex align-center gap-2 mb-1">
-                                <span class="cand-name-text">Смирнов Алексей Викторович</span>
-                                <span class="cand-match-pill">96% Соответствие</span>
-                            </div>
-                            <div class="cand-role-meta">Senior Frontend Developer · Москва · 29 лет</div>
+                            <div class="rf-cand-name">Смирнов Алексей Викторович</div>
+                            <div class="rf-cand-meta">Senior Frontend Developer · Москва · 5 лет опыта</div>
                         </div>
-                        <div class="cand-salary-text">260 000 ₽</div>
+                        <div class="rf-cand-salary">260 000 ₽</div>
                     </div>
 
-                    <!-- Контакты -->
-                    <div class="cand-contacts-row">
-                        <div class="contact-chip">
-                            <MudIcon Icon="@Icons.Material.Outlined.Phone" Size="Size.Small" Class="text-sage" />
+                    <div class="rf-cand-contacts">
+                        <span class="rf-contact-pill">
+                            <MudIcon Icon="@Icons.Material.Outlined.Phone" Size="Size.Small" />
                             <span>+7 (916) 548-21-90</span>
-                        </div>
-                        <div class="contact-chip">
-                            <MudIcon Icon="@Icons.Material.Outlined.Send" Size="Size.Small" Class="text-sage" />
-                            <span>@@alex_smirnov</span>
-                        </div>
-                        <div class="contact-chip">
-                            <MudIcon Icon="@Icons.Material.Outlined.WorkOutline" Size="Size.Small" Class="text-sage" />
-                            <span>Стаж: 5 лет 4 мес</span>
+                        </span>
+                        <span class="rf-contact-pill">
+                            <MudIcon Icon="@Icons.Material.Outlined.Email" Size="Size.Small" />
+                            <span>a.smirnov@@mail.ru</span>
+                        </span>
+                    </div>
+
+                    <div class="rf-cand-skills-block">
+                        <div class="rf-block-label">Подтверждённый стек</div>
+                        <div class="rf-skills-wrap">
+                            <span class="rf-skill rf-skill-match">React</span>
+                            <span class="rf-skill rf-skill-match">TypeScript</span>
+                            <span class="rf-skill rf-skill-match">Next.js</span>
+                            <span class="rf-skill rf-skill-match">PostgreSQL</span>
+                            <span class="rf-skill">Docker</span>
                         </div>
                     </div>
 
-                    <!-- Разобранный стек -->
-                    <div class="cand-skills-section">
-                        <div class="skills-heading">Подтвержденный релевантный стек:</div>
-                        <div class="skills-pills-list">
-                            <span class="skill-entry match">React (5 лет)</span>
-                            <span class="skill-entry match">TypeScript (4 года)</span>
-                            <span class="skill-entry match">Next.js (2 года)</span>
-                            <span class="skill-entry match">Tailwind CSS</span>
-                            <span class="skill-entry regular">Docker</span>
+                    <div class="rf-ai-note">
+                        <div class="rf-ai-note-title">
+                            <MudIcon Icon="@Icons.Material.Outlined.AutoAwesome" Size="Size.Small" />
+                            <span>Краткая сводка</span>
                         </div>
-                    </div>
-
-                    <!-- Кнопки -->
-                    <div class="cand-footer-actions">
-                        <button type="button" class="btn-cand-invite">
-                            <MudIcon Icon="@Icons.Material.Filled.Check" Size="Size.Small" />
-                            <span>Пригласить на интервью</span>
-                        </button>
-                        <button type="button" class="btn-cand-reserve">В резерв</button>
+                        <p class="rf-ai-note-text">
+                            5+ лет коммерческой разработки, опыт руководства командой из 4 человек, полное совпадение по обязательным требованиям вакансии.
+                        </p>
                     </div>
                 </div>
             </div>
         </div>
     </section>
 
-    <!-- 3. Наглядная шкала экономии времени (ROI) -->
-    <section class="section-container">
-        <div class="roi-card">
-            <div class="roi-text-col">
-                <div class="section-tag-small">ЭКОНОМИЯ ВРЕМЕНИ</div>
-                <h3 class="roi-title">Экономия до 95% времени рекрутера на каждой вакансии</h3>
-                <p class="roi-paragraph">
-                    При потоке в 100 откликов рекрутер тратит более рабочей недели только на первичное чтение документов. Сервис сокращает этот процесс до полутора часов.
-                </p>
+    <!-- 2. Интерактивный переключатель этапов обработки резюме -->
+    <section class="rf-section">
+        <div class="rf-section-head">
+            <div>
+                <div class="rf-section-kicker">КАК ЭТО РАБОТАЕТ НА ПРАКТИКЕ</div>
+                <h2 class="rf-section-title">От сырого PDF до готового профиля кандидата</h2>
+            </div>
+        </div>
+
+        <div class="rf-stage-surface">
+            <div class="rf-stage-tabs" role="tablist">
+                <button type="button"
+                        class="rf-stage-tab @(_activeStage == 1 ? "active" : "")"
+                        @onclick="() => _activeStage = 1">
+                    <span class="rf-tab-num">01</span>
+                    <span class="rf-tab-text">Исходный PDF</span>
+                </button>
+
+                <button type="button"
+                        class="rf-stage-tab @(_activeStage == 2 ? "active" : "")"
+                        @onclick="() => _activeStage = 2">
+                    <span class="rf-tab-num">02</span>
+                    <span class="rf-tab-text">Обезличивание данных</span>
+                </button>
+
+                <button type="button"
+                        class="rf-stage-tab @(_activeStage == 3 ? "active" : "")"
+                        @onclick="() => _activeStage = 3">
+                    <span class="rf-tab-num">03</span>
+                    <span class="rf-tab-text">Готовый профиль и оценка</span>
+                </button>
             </div>
 
-            <div class="roi-visual-col">
-                <div class="roi-bar-unit">
-                    <div class="bar-label-line">
-                        <span class="font-weight-medium">Ручной разбор 100 резюме</span>
-                        <span class="font-weight-bold text-err">41.5 час (~5 рабочих дней)</span>
-                    </div>
-                    <div class="bar-track-bg">
-                        <div class="bar-fill-line bad-fill" style="width: 100%;"></div>
-                    </div>
-                </div>
+            <div class="rf-stage-body">
+                @if (_activeStage == 1)
+                {
+                    <div class="rf-stage-panel">
+                        <div class="rf-panel-meta">
+                            <span>Файл: <strong>Резюме_Frontend_финал_2026.pdf</strong> · 4 страницы</span>
+                            <span class="rf-meta-warn">Исходный текст</span>
+                        </div>
+                        <pre class="rf-code-preview">Смирнов Алексей Викторович
+Дата рождения: 14.05.1997 · Москва
+Тел: +7 (916) 548-21-90 · Email: a.smirnov@@mail.ru
 
-                <div class="roi-bar-unit">
-                    <div class="bar-label-line">
-                        <span class="font-weight-medium">С RecruitFlow (только целевые интервью)</span>
-                        <span class="font-weight-bold text-ok">1.5 часа (в 27 раз быстрее)</span>
+Желаемая должность: Senior Frontend Developer (от 260 000 руб.)
+Опыт: 2021 — н.в., ООО «ФинТех Решения», разработка личного кабинета на React 18, TypeScript, Next.js...
+Образование: МГТУ им. Баумана, Магистр, 2020 г.
+Ключевые навыки: React, TypeScript, Next.js, PostgreSQL, Docker, Git...</pre>
+                        <div class="rf-stage-footnotes">
+                            <span>• Контакты, компании и навыки разбросаны по всему документу</span>
+                            <span>• Без автоматизации рекрутеру приходится вычитывать и переносить данные вручную</span>
+                        </div>
                     </div>
-                    <div class="bar-track-bg">
-                        <div class="bar-fill-line good-fill" style="width: 6%;"></div>
+                }
+                else if (_activeStage == 2)
+                {
+                    <div class="rf-stage-panel">
+                        <div class="rf-panel-meta">
+                            <span>Этап: <strong>Защита персональных данных</strong></span>
+                            <span class="rf-meta-sage">Личные данные скрыты</span>
+                        </div>
+                        <pre class="rf-code-preview"><span class="rf-mask">[ФИО]</span>
+Дата рождения: [ДАТА] · Москва
+Тел: <span class="rf-mask">[ТЕЛЕФОН]</span> · Email: <span class="rf-mask">[EMAIL]</span>
+
+Желаемая должность: Senior Frontend Developer (от 260 000 руб.)
+Опыт: 2021 — н.в., <span class="rf-mask">[ОРГАНИЗАЦИЯ_1]</span>, разработка личного кабинета на React 18, TypeScript, Next.js...
+Образование: <span class="rf-mask">[ОРГАНИЗАЦИЯ_2]</span>, Магистр, 2020 г.
+Ключевые навыки: React, TypeScript, Next.js, PostgreSQL, Docker, Git...</pre>
+                        <div class="rf-stage-footnotes">
+                            <span>• Имя, контакты и названия компаний автоматически маскируются перед анализом</span>
+                            <span>• В карточку кандидата исходные данные возвращаются уже внутри системы</span>
+                        </div>
                     </div>
-                </div>
+                }
+                else
+                {
+                    <div class="rf-stage-panel">
+                        <div class="rf-panel-meta">
+                            <span>Результат: <strong>Готовая карточка кандидата</strong></span>
+                            <span class="rf-meta-sage">Итоговое совпадение: 96%</span>
+                        </div>
+                        <div class="rf-score-breakdown">
+                            <div class="rf-score-item">
+                                <div class="rf-score-head">
+                                    <span>Совпадение по навыкам</span>
+                                    <strong>98%</strong>
+                                </div>
+                                <div class="rf-progress-track">
+                                    <div class="rf-progress-fill sage" style="width: 98%;"></div>
+                                </div>
+                            </div>
+                            <div class="rf-score-item">
+                                <div class="rf-score-head">
+                                    <span>Опыт работы</span>
+                                    <strong>100%</strong>
+                                </div>
+                                <div class="rf-progress-track">
+                                    <div class="rf-progress-fill sage" style="width: 100%;"></div>
+                                </div>
+                            </div>
+                            <div class="rf-score-item">
+                                <div class="rf-score-head">
+                                    <span>Образование</span>
+                                    <strong>100%</strong>
+                                </div>
+                                <div class="rf-progress-track">
+                                    <div class="rf-progress-fill accent" style="width: 100%;"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="rf-stage-footnotes">
+                            <span>• Кандидат автоматически привязывается к выбранной вакансии</span>
+                            <span>• Повторная загрузка того же файла не создаёт дубликатов</span>
+                        </div>
+                    </div>
+                }
             </div>
         </div>
     </section>
 
-    <!-- 4. Конвейер этапов отбора -->
-    <section class="section-container mb-6">
-        <div class="section-header-clean text-center">
-            <h2 class="section-title-clean">Как устроен рабочий процесс</h2>
-            <p class="section-desc-clean">
-                Последовательная цепочка обработки каждого входящего кандидата
-            </p>
+    <!-- 3. Этапы работы и экономия времени -->
+    <section class="rf-section">
+        <div class="rf-pipeline-grid">
+            <div class="rf-step-card">
+                <div class="rf-step-num">01</div>
+                <h3 class="rf-step-title">Загрузка резюме</h3>
+                <p class="rf-step-desc">
+                    Загрузите PDF-файл резюме — система проверит его на дубликаты и сразу отправит в обработку.
+                </p>
+            </div>
+
+            <div class="rf-step-card">
+                <div class="rf-step-num">02</div>
+                <h3 class="rf-step-title">Защита данных</h3>
+                <p class="rf-step-desc">
+                    Личные данные, контакты и названия прошлых компаний автоматически скрываются перед анализом.
+                </p>
+            </div>
+
+            <div class="rf-step-card">
+                <div class="rf-step-num">03</div>
+                <h3 class="rf-step-title">Оценка кандидата</h3>
+                <p class="rf-step-desc">
+                    Система извлекает навыки, стаж и образование, после чего рассчитывает процент совпадения с вакансией.
+                </p>
+            </div>
+
+            <div class="rf-step-card">
+                <div class="rf-step-num">04</div>
+                <h3 class="rf-step-title">Работа с откликами</h3>
+                <p class="rf-step-desc">
+                    Рекрутер просматривает готовые карточки, сравнивает кандидатов и приглашает лучших на интервью.
+                </p>
+            </div>
         </div>
 
-        <div class="pipeline-grid">
-            <div class="step-card">
-                <div class="step-badge">01</div>
-                <h3 class="step-title">Загрузка резюме</h3>
-                <p class="step-desc">
-                    Резюме в PDF или Word поступает в систему и моментально проходит первичную проверку целостности.
+        <div class="rf-roi-card">
+            <div class="rf-roi-text">
+                <div class="rf-section-kicker">ЭКОНОМИЯ ВРЕМЕНИ</div>
+                <h3 class="rf-roi-title">До 95% меньше времени на первичный отбор</h3>
+                <p class="rf-roi-desc">
+                    При потоке в 100 откликов ручной разбор занимает почти рабочую неделю. RecruitFlow оставляет рекрутеру только целевые интервью.
                 </p>
             </div>
 
-            <div class="step-card">
-                <div class="step-badge">02</div>
-                <h3 class="step-title">Анализ профиля</h3>
-                <p class="step-desc">
-                    Алгоритмы распознают контактные данные, стаж, образование и релевантный стек технологий.
-                </p>
-            </div>
+            <div class="rf-roi-bars">
+                <div class="rf-roi-row">
+                    <div class="rf-roi-labels">
+                        <span>Ручной разбор 100 резюме</span>
+                        <strong class="rf-text-err">41.5 ч (~5 дней)</strong>
+                    </div>
+                    <div class="rf-progress-track">
+                        <div class="rf-progress-fill danger" style="width: 100%;"></div>
+                    </div>
+                </div>
 
-            <div class="step-card">
-                <div class="step-badge">03</div>
-                <h3 class="step-title">Ранжирование</h3>
-                <p class="step-desc">
-                    Соискатели автоматически сортируются по степени соответствия требованиям открытой вакансии.
-                </p>
-            </div>
-
-            <div class="step-card">
-                <div class="step-badge">04</div>
-                <h3 class="step-title">Оффер кандидату</h3>
-                <p class="step-desc">
-                    Рекрутер приглашает сильнейших специалистов на интервью и переводит кандидата по этапам вплоть до найма.
-                </p>
+                <div class="rf-roi-row">
+                    <div class="rf-roi-labels">
+                        <span>С RecruitFlow (фокус на финалистах)</span>
+                        <strong class="rf-text-sage">1.5 ч (в 27× быстрее)</strong>
+                    </div>
+                    <div class="rf-progress-track">
+                        <div class="rf-progress-fill sage" style="width: 6%;"></div>
+                    </div>
+                </div>
             </div>
         </div>
     </section>
 </div>
+
+@code {
+    private int _activeStage = 1;
+}
