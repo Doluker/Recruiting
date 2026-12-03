@@ -19,6 +19,22 @@
         </div>
 
         <div class="toolbar-right">
+            <button type="button" class="btn-upload-resume-action" @onclick="OpenImportHhVacancyDialog">
+                <MudIcon Icon="@Icons.Material.Outlined.TravelExplore" Size="Size.Small" />
+                <span>Найти на hh.ru</span>
+            </button>
+            <button type="button" class="btn-upload-resume-action" @onclick="SyncWithHhAsync" disabled="@_isSyncingHh">
+                @if (_isSyncingHh)
+                {
+                    <LoadingSpinner Compact="true" />
+                    <span>Синхронизация...</span>
+                }
+                else
+                {
+                    <MudIcon Icon="@Icons.Material.Outlined.Sync" Size="Size.Small" />
+                    <span>Синхронизировать hh.ru</span>
+                }
+            </button>
             <button type="button" class="btn-upload-resume-action" @onclick="OpenUploadResumeDialog">
                 <MudIcon Icon="@Icons.Material.Outlined.UploadFile" Size="Size.Small" />
                 <span>Загрузить резюме</span>

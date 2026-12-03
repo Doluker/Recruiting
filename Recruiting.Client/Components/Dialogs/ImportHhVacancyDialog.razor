@@ -1,0 +1,178 @@
+@using Recruiting.Client.Interfaces
+@using Recruiting.Shared.DTOs
+@inject IHhServiceClient HhService
+@inject ISnackbar Snackbar
+
+<MudDialog Class="rf-hh-dialog">
+    <TitleContent>
+        <div class="rf-hh-header">
+            <div class="rf-hh-icon-badge">
+                <MudIcon Icon="@Icons.Material.Outlined.TravelExplore" Size="Size.Small" />
+            </div>
+            <div>
+                <div class="rf-hh-title">Поиск вакансий на hh.ru</div>
+                <div class="rf-hh-subtitle">Поиск по названию вакансии (по 10 на странице)</div>
+            </div>
+        </div>
+    </TitleContent>
+
+    <DialogContent>
+        <div class="rf-hh-search-row">
+            <input type="text"
+                   class="rf-hh-input"
+                   @bind="_query"
+                   @bind:event="oninput"
+                   @onkeydown="OnKeyDownAsync"
+                   placeholder="Введите название вакансии (например: C#, Frontend, Python)..." />
+            <button type="button" class="rf-hh-btn-search" @onclick="() => SearchAsync(1)" disabled="@_isSearching">
+                @(_isSearching ? "Поиск..." : "Найти")
+            </button>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(_error))
+        {
+            <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-3">@_error</MudAlert>
+        }
+
+        @if (_isSearching)
+        {
+            <LoadingSpinner Text="Поиск вакансий на hh.ru..." />
+        }
+        else if (_hasSearched && _results.Count == 0)
+        {
+            <div class="rf-hh-empty">
+                По запросу «@_query» открытые вакансии не найдены.
+            </div>
+        }
+        else if (_results.Count > 0)
+        {
+            <div class="rf-hh-meta-bar">
+                <span>Найдено: <strong>@_found</strong></span>
+                @if (_totalPages > 1)
+                {
+                    <span>Страница @_page из @_totalPages</span>
+                }
+            </div>
+
+            <div class="rf-hh-list">
+                @foreach (var v in _results)
+                {
+                    <div class="rf-hh-item">
+                        <div class="rf-hh-item-info">
+                            <div class="rf-hh-item-title">@v.Title</div>
+                            <div class="rf-hh-item-meta">
+                                @(v.CompanyName ?? "Компания не указана")
+                                @(!string.IsNullOrWhiteSpace(v.CityName) ? $" · {v.CityName}" : "")
+                                @(!string.IsNullOrWhiteSpace(v.ExperienceName) ? $" · {v.ExperienceName}" : "")
+                            </div>
+                            @if (v.SalaryFrom.HasValue || v.SalaryTo.HasValue)
+                            {
+                                <div class="rf-hh-item-salary">
+                                    @(v.SalaryFrom.HasValue ? $"от {v.SalaryFrom:N0}" : "")
+                                    @(v.SalaryTo.HasValue ? $" до {v.SalaryTo:N0}" : "")
+                                    @FormatCurrency(v.Currency)
+                                </div>
+                            }
+                        </div>
+                        <button type="button"
+                                class="rf-hh-btn-import"
+                                disabled="@(_importingId == v.Id)"
+                                @onclick="() => ImportAsync(v.Id)">
+                            @(_importingId == v.Id ? "Импорт..." : "Импортировать")
+                        </button>
+                    </div>
+                }
+            </div>
+
+            @if (_totalPages > 1)
+            {
+                <div class="rf-hh-pagination">
+                    <button type="button" class="rf-hh-page-btn" disabled="@(_page <= 1 || _isSearching)" @onclick="() => SearchAsync(_page - 1)">
+                        <MudIcon Icon="@Icons.Material.Outlined.ChevronLeft" Size="Size.Small" />
+                    </button>
+                    <span class="rf-hh-page-info">@_page / @_totalPages</span>
+                    <button type="button" class="rf-hh-page-btn" disabled="@(_page >= _totalPages || _isSearching)" @onclick="() => SearchAsync(_page + 1)">
+                        <MudIcon Icon="@Icons.Material.Outlined.ChevronRight" Size="Size.Small" />
+                    </button>
+                </div>
+            }
+        }
+    </DialogContent>
+
+    <DialogActions>
+        <button type="button" class="rf-hh-btn-close" @onclick="Close">Закрыть</button>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = null!;
+
+    private string _query = string.Empty;
+    private bool _isSearching = false;
+    private bool _hasSearched = false;
+    private string? _importingId;
+    private string? _error;
+    private int _page = 1;
+    private int _totalPages = 0;
+    private int _found = 0;
+    private List<HhPublicVacancyDTO> _results = new();
+
+    private async Task OnKeyDownAsync(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+            await SearchAsync(1);
+    }
+
+    private async Task SearchAsync(int page)
+    {
+        if (_isSearching) return;
+        _isSearching = true;
+        _hasSearched = true;
+        _error = null;
+        _page = Math.Max(1, page);
+        try
+        {
+            var res = await HhService.SearchPublicVacanciesAsync(_query, _page, 10);
+            _results = res.Items;
+            _found = res.Found;
+            _totalPages = res.Pages;
+            _error = res.Error;
+        }
+        finally
+        {
+            _isSearching = false;
+        }
+    }
+
+    private async Task ImportAsync(string hhVacancyId)
+    {
+        _importingId = hhVacancyId;
+        try
+        {
+            var (success, error, vacId) = await HhService.ImportPublicVacancyAsync(hhVacancyId);
+            if (success && vacId.HasValue)
+            {
+                Snackbar.Add("Вакансия импортирована с hh.ru", Severity.Success);
+                MudDialog.Close(DialogResult.Ok(vacId.Value));
+            }
+            else
+            {
+                Snackbar.Add(error ?? "Ошибка импорта", Severity.Error);
+            }
+        }
+        finally
+        {
+            _importingId = null;
+        }
+    }
+
+    private void Close() => MudDialog.Cancel();
+
+    private static string FormatCurrency(string? cur) => cur?.ToUpperInvariant() switch
+    {
+        "USD" => " $",
+        "EUR" => " €",
+        "KZT" => " ₸",
+        _ => " ₽"
+    };
+}

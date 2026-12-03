@@ -19,6 +19,7 @@ public partial class Workspace
     [Inject] private IApplicationServiceClient ApplicationService { get; set; } = default!;
     [Inject] private ICandidateServiceClient CandidateService { get; set; } = default!;
     [Inject] private IDictionaryServiceClient DictionaryService { get; set; } = default!;
+    [Inject] private IHhServiceClient HhService { get; set; } = default!;
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
     [Inject] private IDialogService DialogService { get; set; } = default!;
 
@@ -26,6 +27,7 @@ public partial class Workspace
     public string? VacancyId { get; set; }
 
     private bool _isLoading = true;
+    private bool _isSyncingHh = false;
     private string _search = "";
     private int _currentPage = 1;
     private const int PageSize = 10;
@@ -341,6 +343,45 @@ public partial class Workspace
         if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) return "отклика";
         return "откликов";
     }
+    private async Task SyncWithHhAsync()
+    {
+        if (_isSyncingHh) return;
+        _isSyncingHh = true;
+        try
+        {
+            var (result, error) = await HhService.SyncAsync();
+            if (error != null)
+            {
+                Snackbar.Add(error, Severity.Error);
+                return;
+            }
+            if (result != null)
+            {
+                Snackbar.Add(result.Message, Severity.Success);
+                await LoadDataAsync();
+            }
+        }
+        finally
+        {
+            _isSyncingHh = false;
+        }
+    }
+
+    private async Task OpenImportHhVacancyDialog()
+    {
+        var options = new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true, CloseButton = true };
+        var dialog = await DialogService.ShowAsync<ImportHhVacancyDialog>("Поиск вакансий на hh.ru", options);
+        var result = await dialog.Result;
+
+        if (result is { Canceled: false, Data: int importedVacancyId })
+        {
+            var vacResult = await VacancyService.GetVacanciesAsync(new VacancyFilter { PageSize = 100 });
+            _vacancies = vacResult?.Items ?? new List<VacancyDTO>();
+            _selectedVacId = importedVacancyId.ToString();
+            await LoadCandidatesForVacancyAsync(importedVacancyId);
+        }
+    }
+
     private async Task OpenUploadResumeDialog()
     {
         int? vacId = int.TryParse(_selectedVacId, out var id) ? id : null;

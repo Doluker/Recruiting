@@ -18,9 +18,33 @@ namespace Recruiting.Client.Components.Pages
         [Inject]
         private ISnackbar Snackbar { get; set; } = default!;
 
+        [Inject]
+        private IHhServiceClient HhClient { get; set; } = default!;
+
         private LoginViewModel loginModel = new();
         private string? errorMessage;
         private bool isLoading = false;
+
+        protected override void OnInitialized()
+        {
+            var uri = Navigation.ToAbsoluteUri(Navigation.Uri);
+            if (uri.Query.Contains("hh=error", StringComparison.OrdinalIgnoreCase))
+            {
+                errorMessage = "Не удалось выполнить вход через hh.ru";
+            }
+        }
+
+        private async Task HandleHhLoginAsync()
+        {
+            errorMessage = null;
+            var (url, error) = await HhClient.GetOAuthLoginUrlAsync();
+            if (string.IsNullOrWhiteSpace(url))
+            {
+                errorMessage = error ?? "OAuth hh.ru не настроен";
+                return;
+            }
+            Navigation.NavigateTo(url, forceLoad: true);
+        }
 
         private async Task HandleLogin()
         {
