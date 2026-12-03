@@ -74,7 +74,7 @@ builder.Services.AddSingleton<IRabbitMqPublisher, RabbitMqPublisher>();
 builder.Services.AddScoped<IStorageService, GarageStorageService>();
 builder.Services.AddScoped<IResumeService, ResumeService>();
 builder.Services.AddScoped<IUserSettingsService, UserSettingsService>();
-builder.Services.AddScoped<ILetterService, LetterService>();
+
 builder.Services.AddScoped<IActivityLogService, ActivityLogService>();
 builder.Services.AddHttpClient<IHhService, HhService>(client =>
 {

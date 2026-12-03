@@ -65,9 +65,6 @@ namespace Recruiting.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
-                    b.Property<int>("ApplicationStatusId")
-                        .HasColumnType("integer");
-
                     b.Property<int>("CandidateId")
                         .HasColumnType("integer");
 
@@ -102,14 +99,12 @@ namespace Recruiting.Migrations
                     b.HasKey("Id")
                         .HasName("Applications_pkey");
 
-                    b.HasIndex("ApplicationStatusId");
-
                     b.HasIndex(new[] { "VacancyId", "CandidateId" }, "Applications_VacancyId_CandidateId_key")
                         .IsUnique();
 
                     b.HasIndex(new[] { "CandidateId" }, "IX_Applications_Candidate");
 
-                    b.HasIndex(new[] { "VacancyId", "ApplicationStatusId" }, "IX_Applications_Vacancy");
+                    b.HasIndex(new[] { "VacancyId" }, "IX_Applications_Vacancy");
 
                     b.ToTable("Applications", t =>
                         {
@@ -256,103 +251,6 @@ namespace Recruiting.Migrations
                         .HasName("Educations_pkey");
 
                     b.ToTable("Educations");
-                });
-
-            modelBuilder.Entity("Recruiting.Models.FunnelStatus", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
-
-                    b.HasKey("Id")
-                        .HasName("FunnelStatuses_pkey");
-
-                    b.ToTable("FunnelStatuses");
-                });
-
-            modelBuilder.Entity("Recruiting.Models.Letter", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<int>("ApplicationId")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("Body")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<int>("KindId")
-                        .HasColumnType("integer");
-
-                    b.Property<DateTime?>("SentAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<int>("StatusId")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("Subject")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.HasKey("Id")
-                        .HasName("Letters_pkey");
-
-                    b.HasIndex("KindId");
-
-                    b.HasIndex("StatusId");
-
-                    b.HasIndex(new[] { "ApplicationId" }, "IX_Letters_Application");
-
-                    b.ToTable("Letters");
-                });
-
-            modelBuilder.Entity("Recruiting.Models.LetterKind", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
-
-                    b.HasKey("Id")
-                        .HasName("LetterKinds_pkey");
-
-                    b.ToTable("LetterKinds");
-                });
-
-            modelBuilder.Entity("Recruiting.Models.LetterStatus", b =>
-                {
-                    b.Property<int>("Id")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
-
-                    b.HasKey("Id")
-                        .HasName("LetterStatuses_pkey");
-
-                    b.ToTable("LetterStatuses");
                 });
 
             modelBuilder.Entity("Recruiting.Models.ParseJob", b =>
@@ -784,12 +682,6 @@ namespace Recruiting.Migrations
 
             modelBuilder.Entity("Recruiting.Models.Application", b =>
                 {
-                    b.HasOne("Recruiting.Models.FunnelStatus", "ApplicationStatus")
-                        .WithMany("Applications")
-                        .HasForeignKey("ApplicationStatusId")
-                        .IsRequired()
-                        .HasConstraintName("Applications_ApplicationStatusId_fkey");
-
                     b.HasOne("Recruiting.Models.Candidate", "Candidate")
                         .WithMany("Applications")
                         .HasForeignKey("CandidateId")
@@ -803,8 +695,6 @@ namespace Recruiting.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("Applications_VacancyId_fkey");
-
-                    b.Navigation("ApplicationStatus");
 
                     b.Navigation("Candidate");
 
@@ -866,34 +756,6 @@ namespace Recruiting.Migrations
                     b.Navigation("Candidate");
 
                     b.Navigation("Skill");
-                });
-
-            modelBuilder.Entity("Recruiting.Models.Letter", b =>
-                {
-                    b.HasOne("Recruiting.Models.Application", "Application")
-                        .WithMany("Letters")
-                        .HasForeignKey("ApplicationId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("Letters_ApplicationId_fkey");
-
-                    b.HasOne("Recruiting.Models.LetterKind", "Kind")
-                        .WithMany("Letters")
-                        .HasForeignKey("KindId")
-                        .IsRequired()
-                        .HasConstraintName("Letters_KindId_fkey");
-
-                    b.HasOne("Recruiting.Models.LetterStatus", "Status")
-                        .WithMany("Letters")
-                        .HasForeignKey("StatusId")
-                        .IsRequired()
-                        .HasConstraintName("Letters_StatusId_fkey");
-
-                    b.Navigation("Application");
-
-                    b.Navigation("Kind");
-
-                    b.Navigation("Status");
                 });
 
             modelBuilder.Entity("Recruiting.Models.ParseJob", b =>
@@ -1032,11 +894,6 @@ namespace Recruiting.Migrations
                     b.Navigation("Vacancy");
                 });
 
-            modelBuilder.Entity("Recruiting.Models.Application", b =>
-                {
-                    b.Navigation("Letters");
-                });
-
             modelBuilder.Entity("Recruiting.Models.Candidate", b =>
                 {
                     b.Navigation("Applications");
@@ -1058,21 +915,6 @@ namespace Recruiting.Migrations
                     b.Navigation("Candidates");
 
                     b.Navigation("Vacancies");
-                });
-
-            modelBuilder.Entity("Recruiting.Models.FunnelStatus", b =>
-                {
-                    b.Navigation("Applications");
-                });
-
-            modelBuilder.Entity("Recruiting.Models.LetterKind", b =>
-                {
-                    b.Navigation("Letters");
-                });
-
-            modelBuilder.Entity("Recruiting.Models.LetterStatus", b =>
-                {
-                    b.Navigation("Letters");
                 });
 
             modelBuilder.Entity("Recruiting.Models.ParseJobStatus", b =>

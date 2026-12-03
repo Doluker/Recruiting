@@ -19,7 +19,7 @@ builder.Services.AddScoped<ICandidateServiceClient, CandidateServiceClient>();
 builder.Services.AddScoped<IDictionaryServiceClient, DictionaryServiceClient>();
 builder.Services.AddScoped<IResumeServiceClient, ResumeServiceClient>();
 builder.Services.AddScoped<IUserSettingsServiceClient, UserSettingsServiceClient>();
-builder.Services.AddScoped<ILetterServiceClient, LetterServiceClient>();
+
 builder.Services.AddScoped<IActivityLogServiceClient, ActivityLogServiceClient>();
 builder.Services.AddScoped<IHhServiceClient, HhServiceClient>();
 

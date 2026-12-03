@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Recruiting.Interfaces;
 using Recruiting.Models;
 using Recruiting.Shared.DTOs;
@@ -22,9 +22,8 @@ public class DictionaryService : IDictionaryService
         var positions = await _db.Positions.AsNoTracking().OrderBy(x => x.Name).Select(x => new DictionaryDTO(x.Id, x.Name)).ToListAsync();
         var skills = await _db.Skills.AsNoTracking().OrderBy(x => x.Name).Select(x => new DictionaryDTO(x.Id, x.Name)).ToListAsync();
         var vacancyStatuses = await _db.VacancyStatuses.AsNoTracking().OrderBy(x => x.Id).Select(x => new DictionaryDTO(x.Id, x.Name)).ToListAsync();
-        var funnelStatuses = await _db.FunnelStatuses.AsNoTracking().OrderBy(x => x.Id).Select(x => new DictionaryDTO(x.Id, x.Name)).ToListAsync();
-        var letterKinds = await _db.LetterKinds.AsNoTracking().OrderBy(x => x.Id).Select(x => new DictionaryDTO(x.Id, x.Name)).ToListAsync();
-        var letterStatuses = await _db.LetterStatuses.AsNoTracking().OrderBy(x => x.Id).Select(x => new DictionaryDTO(x.Id, x.Name)).ToListAsync();
+
+
         var parseJobStatuses = await _db.ParseJobStatuses.AsNoTracking().OrderBy(x => x.Id).Select(x => new DictionaryDTO(x.Id, x.Name)).ToListAsync();
         var resumeContentTypes = await _db.ResumeContentTypes.AsNoTracking().OrderBy(x => x.Id).Select(x => new DictionaryDTO(x.Id, x.Name)).ToListAsync();
         var roles = await _db.Roles.AsNoTracking().OrderBy(x => x.Id).Select(x => new DictionaryDTO(x.Id, x.Name)).ToListAsync();
@@ -36,9 +35,8 @@ public class DictionaryService : IDictionaryService
             positions,
             skills,
             vacancyStatuses,
-            funnelStatuses,
-            letterKinds,
-            letterStatuses,
+
+
             parseJobStatuses,
             resumeContentTypes,
             roles

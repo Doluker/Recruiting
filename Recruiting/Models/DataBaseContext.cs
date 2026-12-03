@@ -29,13 +29,6 @@ public partial class DataBaseContext : DbContext
 
     public virtual DbSet<Education> Educations { get; set; }
 
-    public virtual DbSet<FunnelStatus> FunnelStatuses { get; set; }
-
-    public virtual DbSet<Letter> Letters { get; set; }
-
-    public virtual DbSet<LetterKind> LetterKinds { get; set; }
-
-    public virtual DbSet<LetterStatus> LetterStatuses { get; set; }
 
     public virtual DbSet<ParseJob> ParseJobs { get; set; }
 
@@ -99,7 +92,7 @@ public partial class DataBaseContext : DbContext
 
             entity.HasIndex(e => e.CandidateId, "IX_Applications_Candidate");
 
-            entity.HasIndex(e => new { e.VacancyId, e.ApplicationStatusId }, "IX_Applications_Vacancy");
+            entity.HasIndex(e => e.VacancyId, "IX_Applications_Vacancy");
 
             entity.Property(e => e.EducationScore).HasPrecision(5, 2);
             entity.Property(e => e.ExperienceScore).HasPrecision(5, 2);
@@ -107,11 +100,6 @@ public partial class DataBaseContext : DbContext
             entity.Property(e => e.SkillsScore).HasPrecision(5, 2);
 
             entity.ToTable(t => t.HasCheckConstraint("CK_Applications_Score", "(\"Score\" IS NULL) OR ((\"Score\" >= 0) AND (\"Score\" <= 100))"));
-
-            entity.HasOne(d => d.ApplicationStatus).WithMany(p => p.Applications)
-                .HasForeignKey(d => d.ApplicationStatusId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("Applications_ApplicationStatusId_fkey");
 
             entity.HasOne(d => d.Candidate).WithMany(p => p.Applications)
                 .HasForeignKey(d => d.CandidateId)
@@ -185,49 +173,6 @@ public partial class DataBaseContext : DbContext
             entity.HasKey(e => e.Id).HasName("Educations_pkey");
 
             entity.Property(e => e.Name).HasMaxLength(200);
-        });
-
-        modelBuilder.Entity<FunnelStatus>(entity =>
-        {
-            entity.HasKey(e => e.Id).HasName("FunnelStatuses_pkey");
-
-            entity.Property(e => e.Name).HasMaxLength(100);
-        });
-
-        modelBuilder.Entity<Letter>(entity =>
-        {
-            entity.HasKey(e => e.Id).HasName("Letters_pkey");
-
-            entity.HasIndex(e => e.ApplicationId, "IX_Letters_Application");
-
-            entity.HasOne(d => d.Application).WithMany(p => p.Letters)
-                .HasForeignKey(d => d.ApplicationId)
-                .HasConstraintName("Letters_ApplicationId_fkey");
-
-            entity.HasOne(d => d.Kind).WithMany(p => p.Letters)
-                .HasForeignKey(d => d.KindId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("Letters_KindId_fkey");
-
-            entity.HasOne(d => d.Status).WithMany(p => p.Letters)
-                .HasForeignKey(d => d.StatusId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("Letters_StatusId_fkey");
-        });
-
-        modelBuilder.Entity<LetterKind>(entity =>
-        {
-            entity.HasKey(e => e.Id).HasName("LetterKinds_pkey");
-
-            entity.Property(e => e.Name).HasMaxLength(200);
-        });
-
-        modelBuilder.Entity<LetterStatus>(entity =>
-        {
-            entity.HasKey(e => e.Id).HasName("LetterStatuses_pkey");
-
-            entity.Property(e => e.Id).ValueGeneratedNever();
-            entity.Property(e => e.Name).HasMaxLength(100);
         });
 
         modelBuilder.Entity<ParseJob>(entity =>

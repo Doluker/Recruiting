@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Recruiting.Interfaces;
 using Recruiting.Shared.DTOs;
@@ -36,14 +36,6 @@ namespace Recruiting.Controllers
             if (!success)
                 return BadRequest(new ApiError("CREATE_FAILED", error ?? "Ошибка создания отклика"));
             return CreatedAtAction(nameof(GetById), new { id = id!.Value }, new OperationResult(true, "Отклик успешно создан", id));
-        }
-        [HttpPost("{id:int}/stage")]
-        public async Task<IActionResult> ChangeStage(int id, [FromBody] ChangeStageRequest request)
-        {
-            var (success, error) = await _applicationService.ChangeStageAsync(id, request);
-            if (!success)
-                return BadRequest(new ApiError("CHANGE_STAGE_FAILED", error ?? "Ошибка смены этапа"));
-            return Ok(new OperationResult(true, "Этап отклика успешно изменён", id));
         }
         [HttpDelete("{id:int}")]
         public async Task<IActionResult> Delete(int id)

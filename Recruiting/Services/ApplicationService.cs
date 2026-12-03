@@ -2,7 +2,6 @@ using Microsoft.EntityFrameworkCore;
 using Recruiting.Interfaces;
 using Recruiting.Models;
 using Recruiting.Shared.DTOs;
-using Recruiting.Shared.Enums;
 
 namespace Recruiting.Services
 {
@@ -23,7 +22,6 @@ namespace Recruiting.Services
                 .AsNoTracking()
                 .Include(a => a.Vacancy)
                 .Include(a => a.Candidate)
-                .Include(a => a.ApplicationStatus)
                 .AsQueryable();
             // Изоляция: HR видит отклики по своим вакансиям
             if (!_currentUser.IsAdmin)
@@ -36,8 +34,6 @@ namespace Recruiting.Services
                 query = query.Where(a => a.VacancyId == filter.VacancyId.Value);
             if (filter.CandidateId.HasValue)
                 query = query.Where(a => a.CandidateId == filter.CandidateId.Value);
-            if (filter.StatusId.HasValue)
-                query = query.Where(a => a.ApplicationStatusId == filter.StatusId.Value);
             var total = await query.CountAsync();
             var page = filter.Page < 1 ? 1 : filter.Page;
             var pageSize = filter.PageSize < 1 ? 20 : filter.PageSize;
@@ -55,7 +51,6 @@ namespace Recruiting.Services
                 .AsNoTracking()
                 .Include(a => a.Vacancy)
                 .Include(a => a.Candidate)
-                .Include(a => a.ApplicationStatus)
                 .FirstOrDefaultAsync(a => a.Id == id);
             if (app == null)
                 return null;
@@ -80,45 +75,17 @@ namespace Recruiting.Services
                 a.VacancyId == request.VacancyId && a.CandidateId == request.CandidateId);
             if (alreadyApplied)
                 return (false, "Этот кандидат уже привязан к данной вакансии", null);
-            var statusId = request.ApplicationStatusId > 0
-                ? request.ApplicationStatusId.Value
-                : (int)FunnelStatusEnum.New;
             var now = DateTime.UtcNow;
             var app = new Application
             {
                 VacancyId = request.VacancyId,
                 CandidateId = request.CandidateId,
-                ApplicationStatusId = statusId,
                 CreatedAt = now,
                 UpdatedAt = now
             };
             _db.Applications.Add(app);
             await _db.SaveChangesAsync();
             return (true, null, app.Id);
-        }
-        public async Task<(bool Success, string? Error)> ChangeStageAsync(int id, ChangeStageRequest request)
-        {
-            var app = await _db.Applications
-                .Include(a => a.Vacancy)
-                .FirstOrDefaultAsync(a => a.Id == id);
-            if (app == null)
-                return (false, "Отклик не найден");
-            if (!_currentUser.IsAdmin && app.Vacancy.OwnerId != _currentUser.UserId)
-                return (false, "У вас нет прав на изменение этапа этого отклика");
-            if (app.ApplicationStatusId == request.ToStatusId)
-                return (true, null); // Статус не изменился
-            var oldStatusId = app.ApplicationStatusId;
-            var now = DateTime.UtcNow;
-            app.ApplicationStatusId = request.ToStatusId;
-            app.UpdatedAt = now;
-            // Если статус «Отказ», фиксируем причину
-            if (request.ToStatusId == (int)FunnelStatusEnum.Rejected && !string.IsNullOrWhiteSpace(request.Comment))
-            {
-                app.RejectReason = request.Comment;
-            }
-            await _db.SaveChangesAsync();
-            await _activityLog.LogAsync(request.ToStatusId == (int)FunnelStatusEnum.Rejected ? "Отказ по отклику" : "Смена этапа отклика", "Application", app.Id, $"Этап #{oldStatusId} -> #{request.ToStatusId}");
-            return (true, null);
         }
         public async Task<(bool Success, string? Error)> DeleteApplicationAsync(int id)
         {
@@ -146,8 +113,6 @@ namespace Recruiting.Services
                 a.Vacancy?.Title ?? string.Empty,
                 a.CandidateId,
                 candidateFullName,
-                a.ApplicationStatusId,
-                a.ApplicationStatus?.Name ?? string.Empty,
                 a.Score,
                 a.SkillsScore,
                 a.ExperienceScore,

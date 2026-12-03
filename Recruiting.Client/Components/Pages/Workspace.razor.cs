@@ -1,13 +1,15 @@
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.JSInterop;
 using MudBlazor;
 using Recruiting.Client.Components.Dialogs;
 using Recruiting.Client.Interfaces;
 using Recruiting.Shared.DTOs;
-using Recruiting.Shared.Enums;
 using Recruiting.Shared.Helpers;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Security.Claims;
 using System.Threading.Tasks;
 using static System.Runtime.InteropServices.JavaScript.JSType;
 
@@ -20,6 +22,9 @@ public partial class Workspace
     [Inject] private ICandidateServiceClient CandidateService { get; set; } = default!;
     [Inject] private IDictionaryServiceClient DictionaryService { get; set; } = default!;
     [Inject] private IHhServiceClient HhService { get; set; } = default!;
+    [Inject] private IActivityLogServiceClient ActivityLogService { get; set; } = default!;
+    [Inject] private AuthenticationStateProvider AuthStateProvider { get; set; } = default!;
+    [Inject] private IJSRuntime JS { get; set; } = default!;
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
     [Inject] private IDialogService DialogService { get; set; } = default!;
 
@@ -28,6 +33,7 @@ public partial class Workspace
 
     private bool _isLoading = true;
     private bool _isSyncingHh = false;
+    private string? _recruiterEmail;
     private string _search = "";
     private int _currentPage = 1;
     private const int PageSize = 10;
@@ -36,22 +42,12 @@ public partial class Workspace
         get => _search;
         set { if (_search != value) { _search = value; _currentPage = 1; } }
     }
-    private string _currentStatus = "all"; // "all" или Id статуса в виде строки
     private int _selectedCandId = 0;
     private string _selectedVacId = "";
 
     // Данные всех справочников
     private ReferenceDataDTO? _references;
     private List<VacancyDTO> _vacancies = new();
-
-    // Список вкладок (строятся динамически из FunnelStatuses)
-    private List<(string Key, string Title)> _statusTabs = new()
-    {
-        ("all", "Все")
-    };
-
-    // Доступные этапы воронки из справочника
-    public IReadOnlyList<DictionaryDTO> FunnelStages => _references?.FunnelStatuses ?? (IReadOnlyList<DictionaryDTO>)Array.Empty<DictionaryDTO>();
 
     public class CandModel
     {
@@ -69,12 +65,11 @@ public partial class Workspace
         public string Name { get; set; } = "";
         public string City { get; set; } = "";
         public string Age { get; set; } = "";
-        public string Status => StatusId.ToString();
-        public int StatusId { get; set; }
-        public string StatusName { get; set; } = "";
         public string LastJob { get; set; } = "";
         public string Phone { get; set; } = "";
-        public string Telegram { get; set; } = "";
+        public string? Email { get; set; }
+        public string? TelegramHandle { get; set; }
+        public string? SourceUrl { get; set; }
         public string Experience { get; set; } = "";
         public string[] Skills { get; set; } = Array.Empty<string>();
         public decimal? MatchScore { get; set; }
@@ -88,10 +83,9 @@ public partial class Workspace
 
     private IEnumerable<CandModel> FilteredList =>
         _list.Where(c =>
-            (_currentStatus == "all" || c.Status == _currentStatus) &&
-            (string.IsNullOrWhiteSpace(_search) ||
-             c.Name.Contains(_search, StringComparison.OrdinalIgnoreCase) ||
-             c.Position.Contains(_search, StringComparison.OrdinalIgnoreCase)));
+            string.IsNullOrWhiteSpace(_search) ||
+            c.Name.Contains(_search, StringComparison.OrdinalIgnoreCase) ||
+            c.Position.Contains(_search, StringComparison.OrdinalIgnoreCase));
 
     private int TotalPages => Math.Max(1, (int)Math.Ceiling(FilteredList.Count() / (double)PageSize));
     private IEnumerable<CandModel> PagedList => FilteredList.Skip((Math.Clamp(_currentPage, 1, TotalPages) - 1) * PageSize).Take(PageSize);
@@ -100,6 +94,8 @@ public partial class Workspace
 
     protected override async Task OnInitializedAsync()
     {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        _recruiterEmail = authState.User.FindFirst(ClaimTypes.Email)?.Value;
         await LoadDataAsync();
     }
 
@@ -110,13 +106,6 @@ public partial class Workspace
         {
             // 1. Получаем справочники с бэкенда
             _references = await DictionaryService.GetBootstrapAsync();
-
-            // Динамически заполняем вкладки статусов воронки
-            _statusTabs = new List<(string Key, string Title)>
-            {
-                ("all", "Все"),
-                (((int)FunnelStatusEnum.New).ToString(), "Новый")
-            };
 
             // 2. Получаем вакансии
             var vacResult = await VacancyService.GetVacanciesAsync(new VacancyFilter { PageSize = 100 });
@@ -166,7 +155,6 @@ public partial class Workspace
             var appsResult = await ApplicationService.GetApplicationsAsync(new ApplicationFilter(
                 VacancyId: vacancyId,
                 CandidateId: null,
-                StatusId: null,
                 Page: 1,
                 PageSize: 100));
 
@@ -197,9 +185,6 @@ public partial class Workspace
                     ? $"{candidate.Surname} {candidate.Name} {candidate.Patronymic}".Trim()
                     : app.CandidateName;
 
-                var statusTitle = _references?.FunnelStatuses?.FirstOrDefault(s => s.Id == app.ApplicationStatusId)?.Name
-                                  ?? app.ApplicationStatusName;
-
                 decimal? score = app.Score;
                 if (!score.HasValue && currentVacancy != null && candidate != null)
                 {
@@ -221,11 +206,10 @@ public partial class Workspace
                     Name = fullName,
                     City = candidate?.CityName ?? "Город не указан",
                     Age = "",
-                    StatusId = app.ApplicationStatusId,
-                    StatusName = statusTitle,
                     LastJob = candidate?.SourceName ?? "Прямой отклик",
                     Phone = candidate?.Phone ?? "–",
-                    Telegram = candidate?.Email ?? "–",
+                    Email = candidate?.Email,
+                    SourceUrl = candidate?.SourceUrl,
                     Experience = candidate?.ExperienceYears.HasValue == true ? $"{candidate.ExperienceYears} лет" : "Без опыта",
                     Skills = candidate?.Skills?.Select(s => s.SkillName).ToArray() ?? Array.Empty<string>(),
                     ParsedProfile = candidate?.ParsedProfile,
@@ -267,11 +251,10 @@ public partial class Workspace
                     Name = string.IsNullOrWhiteSpace(fullName) ? $"Кандидат #{cand.Id}" : fullName,
                     City = cand.CityName ?? "Город не указан",
                     Age = "",
-                    StatusId = 0,
-                    StatusName = "Из базы",
                     LastJob = cand.SourceName,
                     Phone = cand.Phone ?? "–",
-                    Telegram = cand.Email ?? "–",
+                    Email = cand.Email,
+                    SourceUrl = cand.SourceUrl,
                     Experience = cand.ExperienceYears.HasValue ? $"{cand.ExperienceYears} лет" : "Без опыта",
                     Skills = cand.Skills.Select(s => s.SkillName).ToArray(),
                     LatestResumeFileId = cand.LatestResumeFileId
@@ -294,45 +277,32 @@ public partial class Workspace
         }
     }
 
-    // Перевод кандидата на любой этап из справочника
-    private async Task ChangeCandidateStageAsync(CandModel cand, int targetStageId)
+    private Task InviteToInterviewAsync(CandModel cand)
     {
-        var (success, error) = await ApplicationService.ChangeStageAsync(cand.ApplicationId, new ChangeStageRequest(targetStageId));
-        if (success)
-        {
-            cand.StatusId = targetStageId;
-            cand.StatusName = _references?.FunnelStatuses?.FirstOrDefault(s => s.Id == targetStageId)?.Name ?? "Обновлен";
-            Snackbar.Add($"Кандидат переведен на этап: {cand.StatusName}", Severity.Success);
-            StateHasChanged();
-        }
-        else
-        {
-            Snackbar.Add(error ?? "Не удалось сменить этап", Severity.Error);
-        }
+        var text = $"Здравствуйте, {cand.Name}!\nБлагодарим за отклик на вакансию «{CurrentVacancyTitle}». Нас заинтересовало ваше резюме, и мы хотели бы пригласить вас на собеседование. Подскажите, пожалуйста, в какие дни и время вам удобно пообщаться?";
+        return HandleHhDecisionAsync(cand, "Приглашение на собеседование (hh.ru)", text, "Текст приглашения скопирован в буфер обмена");
     }
 
-    // Быстрый отказ (находит ID статуса со словом 'Отказ' из справочника)
-    private async Task RejectCandidateAsync(CandModel cand)
+    private Task RejectCandidateAsync(CandModel cand)
     {
-        var rejectStage = _references?.FunnelStatuses?.FirstOrDefault(s => s.Name.Contains("Отказ", StringComparison.OrdinalIgnoreCase));
-        if (rejectStage != null)
-        {
-            await ChangeCandidateStageAsync(cand, rejectStage.Id);
-        }
-        else
-        {
-            Snackbar.Add("Статус отказа не найден в справочнике", Severity.Warning);
-        }
+        var text = $"Здравствуйте, {cand.Name}!\nБлагодарим вас за интерес к вакансии «{CurrentVacancyTitle}» и уделённое время. К сожалению, на данный момент мы не готовы продолжить рассмотрение вашей кандидатуры. Будем рады оставаться на связи и вернуться к общению при появлении подходящих задач.";
+        return HandleHhDecisionAsync(cand, "Отказ (hh.ru)", text, "Текст отказа скопирован в буфер обмена");
     }
 
-    private string GetStatusName(string status)
+    private async Task HandleHhDecisionAsync(CandModel cand, string logChannel, string templateText, string copiedMessage)
     {
-        if (int.TryParse(status, out var id))
+        try
         {
-            var found = _references?.FunnelStatuses?.FirstOrDefault(s => s.Id == id);
-            if (found != null) return found.Name;
+            await JS.InvokeVoidAsync("navigator.clipboard.writeText", templateText);
+            Snackbar.Add($"{copiedMessage} — вставьте его на hh.ru", Severity.Info);
         }
-        return status;
+        catch
+        {
+            Snackbar.Add("Откроется hh.ru (не удалось скопировать шаблон в буфер)", Severity.Warning);
+        }
+
+        await LogContactAsync(logChannel, cand);
+        await JS.InvokeVoidAsync("open", GetHeadHunterUrl(cand), "_blank", "noopener");
     }
 
     private string GetResponsesWord(int count)
@@ -422,7 +392,7 @@ public partial class Workspace
         if (!int.TryParse(_selectedVacId, out var vacId)) return;
 
         var (success, error, _) = await ApplicationService.CreateApplicationAsync(
-            new CreateApplicationRequest(vacId, cand.Id, (int)Recruiting.Shared.Enums.FunnelStatusEnum.New));
+            new CreateApplicationRequest(vacId, cand.Id));
 
         if (success)
         {
@@ -455,6 +425,9 @@ public partial class Workspace
                     c.SalaryCurrency = string.IsNullOrWhiteSpace(comp.Currency) ? "RUB" : comp.Currency;
                     c.SalaryTaxType = comp.TaxType;
                 }
+                c.Email ??= full.Email;
+                c.SourceUrl ??= full.SourceUrl;
+                c.TelegramHandle = full.ParsedProfile?.PiiVault?.Contacts?.Telegram;
                 c.GithubUrl = full.ParsedProfile?.PiiVault?.Contacts?.Github;
                 c.LinkedinUrl = full.ParsedProfile?.PiiVault?.Contacts?.Linkedin;
                 c.HasManagementExperience = full.ParsedProfile?.CandidateProfile?.Management?.HasManagementExperience ?? false;
@@ -462,4 +435,10 @@ public partial class Workspace
             }
         }
     }
+
+    private string CurrentVacancyTitle =>
+        _vacancies.FirstOrDefault(v => v.Id.ToString() == _selectedVacId)?.Title ?? "вакансию";
+
+    private Task LogContactAsync(string channel, CandModel cand) =>
+        ActivityLogService.LogContactAsync(channel, cand.Id, $"{cand.Name} ({CurrentVacancyTitle})");
 }

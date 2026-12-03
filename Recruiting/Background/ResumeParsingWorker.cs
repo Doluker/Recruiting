@@ -294,7 +294,6 @@ namespace Recruiting.Background
                         {
                             VacancyId = vacancyId,
                             CandidateId = candidateId,
-                            ApplicationStatusId = (int)FunnelStatusEnum.New,
                             Score = score,
                             SkillsScore = skillsScore,
                             ExperienceScore = expScore,

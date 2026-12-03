@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 
@@ -10,8 +10,6 @@ namespace Recruiting.Shared.DTOs
         string VacancyTitle,
         int CandidateId,
         string CandidateName,
-        int ApplicationStatusId,
-        string ApplicationStatusName,
         decimal? Score,
         decimal? SkillsScore,
         decimal? ExperienceScore,
@@ -20,23 +18,18 @@ namespace Recruiting.Shared.DTOs
         DateTime CreatedAt,
         DateTime UpdatedAt);
 
-    public record CreateApplicationRequest(int VacancyId, int CandidateId, int? ApplicationStatusId = null);
+    public record CreateApplicationRequest(int VacancyId, int CandidateId);
 
     public record UpdateApplicationRequest(
-        int? ApplicationStatusId,
         decimal? Score,
         decimal? SkillsScore,
         decimal? ExperienceScore,
         decimal? EducationScore,
         string? RejectReason);
 
-    /// <summary>Смена этапа воронки. Пишется в StatusHistory.</summary>
-    public record ChangeStageRequest(int ToStatusId, string? Comment = null);
-
     public record ApplicationFilter(
         int? VacancyId,
         int? CandidateId,
-        int? StatusId,
         int Page = 1,
         int PageSize = 20);
 }

@@ -383,7 +383,6 @@ public class HhService : IHhService
                     {
                         VacancyId = vacancy.Id,
                         CandidateId = candidate.Id,
-                        ApplicationStatusId = (int)FunnelStatusEnum.New,
                         Score = match.TotalScore,
                         SkillsScore = match.SkillsScore,
                         ExperienceScore = match.ExperienceScore,
