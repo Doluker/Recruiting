@@ -81,6 +81,13 @@
             </button>
         </EditForm>
 
+        <div class="auth-divider"><span>или</span></div>
+
+        <button type="button" class="btn-hh-oauth" @onclick="HandleHhLoginAsync" disabled="@isLoading">
+            <span class="hh-badge">hh</span>
+            <span>Войти через hh.ru</span>
+        </button>
+
         <div class="auth-footer">
             <span>Уже есть учетная запись? </span>
             <a href="login" class="link-highlight">Войти в аккаунт</a>

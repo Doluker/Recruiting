@@ -76,8 +76,16 @@ builder.Services.AddScoped<IResumeService, ResumeService>();
 builder.Services.AddScoped<IUserSettingsService, UserSettingsService>();
 builder.Services.AddScoped<ILetterService, LetterService>();
 builder.Services.AddScoped<IActivityLogService, ActivityLogService>();
+builder.Services.AddHttpClient<IHhService, HhService>(client =>
+{
+    client.BaseAddress = new Uri("https://api.hh.ru/");
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("RecruitFlow/1.0 (support@recruitflow.ru)");
+    client.DefaultRequestHeaders.TryAddWithoutValidation("HH-User-Agent", "RecruitFlow/1.0 (support@recruitflow.ru)");
+    client.Timeout = TimeSpan.FromSeconds(30);
+});
 builder.Services.AddSingleton<IPdfTextExtractor, PdfTextExtractor>();
 builder.Services.Configure<NlpOptions>(builder.Configuration.GetSection(NlpOptions.SectionName));
+builder.Services.Configure<HhOptions>(builder.Configuration.GetSection(HhOptions.SectionName));
 builder.Services.AddHttpClient<INlpService, NlpService>((sp, client) =>
 {
     var options = builder.Configuration.GetSection(NlpOptions.SectionName).Get<NlpOptions>() ?? new();

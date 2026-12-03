@@ -98,4 +98,18 @@ public class UserSettingsService : IUserSettingsService
 
         return _protector.Unprotect(setting.HhTokenEncrypted);
     }
+
+    public async Task SaveHhTokenForUserAsync(int userId, string token, CancellationToken ct = default)
+    {
+        var setting = await _db.UserSettings.FirstOrDefaultAsync(s => s.UserId == userId, ct);
+        if (setting == null)
+        {
+            setting = new UserSetting { UserId = userId, UpdatedAt = DateTime.UtcNow };
+            _db.UserSettings.Add(setting);
+        }
+
+        setting.HhTokenEncrypted = _protector.Protect(token.Trim());
+        setting.UpdatedAt = DateTime.UtcNow;
+        await _db.SaveChangesAsync(ct);
+    }
 }

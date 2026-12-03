@@ -1,4 +1,4 @@
-﻿#nullable enable
+#nullable enable
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
 using Recruiting.Client.Interfaces;
@@ -11,16 +11,20 @@ public partial class Settings
     [Inject] private IUserSettingsServiceClient SettingsClient { get; set; } = default!;
     [Inject] private IResumeServiceClient ResumeClient { get; set; } = default!;
     [Inject] private IAuthServiceClient AuthClient { get; set; } = default!;
+    [Inject] private IHhServiceClient HhClient { get; set; } = default!;
+    [Inject] private NavigationManager Navigation { get; set; } = default!;
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
 
     private bool _isLoading = true;
     private bool _isSaving = false;
+    private bool _isSyncingHh = false;
+    private bool _isCheckingHh = false;
 
     private bool _isChangingPassword = false;
-    private bool _showToken = false;
 
     private UserSettingsDTO? _settings;
     private ResumeQueueStatsDTO? _queueStats;
+    private HhStatusDTO? _hhStatus;
     private string _hhTokenInput = string.Empty;
 
     private string _oldPassword = string.Empty;
@@ -30,6 +34,16 @@ public partial class Settings
     protected override async Task OnInitializedAsync()
     {
         await LoadAllAsync();
+        var uri = Navigation.ToAbsoluteUri(Navigation.Uri);
+        if (uri.Query.Contains("hh=connected", StringComparison.OrdinalIgnoreCase))
+        {
+            Snackbar.Add("Аккаунт hh.ru успешно подключён через OAuth!", Severity.Success);
+            await CheckHhStatusAsync();
+        }
+        else if (uri.Query.Contains("hh=error", StringComparison.OrdinalIgnoreCase))
+        {
+            Snackbar.Add("Не удалось завершить OAuth-авторизацию hh.ru", Severity.Error);
+        }
     }
 
     private async Task LoadAllAsync()
@@ -46,14 +60,13 @@ public partial class Settings
         }
         catch (Exception ex)
         {
-            Snackbar.Add($"РќРµ СѓРґР°Р»РѕСЃСЊ Р·Р°РіСЂСѓР·РёС‚СЊ РЅР°СЃС‚СЂРѕР№РєРё: {ex.Message}", Severity.Error);
+            Snackbar.Add($"Не удалось загрузить настройки: {ex.Message}", Severity.Error);
         }
         finally
         {
             _isLoading = false;
         }
     }
-
 
     private async Task SaveAsync()
     {
@@ -70,9 +83,9 @@ public partial class Settings
             }
 
             _settings = data;
+            _hhStatus = null;
             _hhTokenInput = string.Empty;
-            _showToken = false;
-            Snackbar.Add("РўРѕРєРµРЅ hh.ru Р·Р°С€РёС„СЂРѕРІР°РЅ Рё СЃРѕС…СЂР°РЅС‘РЅ", Severity.Success);
+            Snackbar.Add("Токен hh.ru зашифрован и сохранён", Severity.Success);
         }
         finally
         {
@@ -88,12 +101,13 @@ public partial class Settings
             var (success, err) = await SettingsClient.DeleteHhTokenAsync();
             if (!success)
             {
-                Snackbar.Add(err ?? "РћС€РёР±РєР° СѓРґР°Р»РµРЅРёСЏ", Severity.Error);
+                Snackbar.Add(err ?? "Ошибка удаления", Severity.Error);
                 return;
             }
 
             _settings = await SettingsClient.GetSettingsAsync();
-            Snackbar.Add("РўРѕРєРµРЅ hh.ru СѓРґР°Р»С‘РЅ", Severity.Info);
+            _hhStatus = null;
+            Snackbar.Add("Токен hh.ru удалён", Severity.Info);
         }
         finally
         {
@@ -101,11 +115,65 @@ public partial class Settings
         }
     }
 
+    private async Task ConnectHhOAuthAsync()
+    {
+        var (url, error) = await HhClient.GetOAuthUrlAsync();
+        if (string.IsNullOrWhiteSpace(url))
+        {
+            Snackbar.Add(error ?? "OAuth hh.ru не настроен на сервере", Severity.Warning);
+            return;
+        }
+        Navigation.NavigateTo(url, forceLoad: true);
+    }
+
+    private async Task CheckHhStatusAsync()
+    {
+        _isCheckingHh = true;
+        try
+        {
+            _hhStatus = await HhClient.GetStatusAsync();
+            if (_hhStatus?.IsValid == true)
+            {
+                Snackbar.Add($"Подключено: {_hhStatus.EmployerName ?? _hhStatus.AccountName ?? "hh.ru"}", Severity.Success);
+            }
+            else
+            {
+                Snackbar.Add(_hhStatus?.Error ?? "Токен hh.ru недействителен", Severity.Warning);
+            }
+        }
+        finally
+        {
+            _isCheckingHh = false;
+        }
+    }
+
+    private async Task SyncHhAsync()
+    {
+        _isSyncingHh = true;
+        try
+        {
+            var (result, err) = await HhClient.SyncAsync();
+            if (err != null)
+            {
+                Snackbar.Add(err, Severity.Error);
+                return;
+            }
+            if (result != null)
+            {
+                Snackbar.Add(result.Message, Severity.Success);
+            }
+        }
+        finally
+        {
+            _isSyncingHh = false;
+        }
+    }
+
     private async Task ChangePasswordAsync()
     {
         if (_newPassword != _confirmPassword)
         {
-            Snackbar.Add("РќРѕРІС‹Р№ РїР°СЂРѕР»СЊ Рё РїРѕРґС‚РІРµСЂР¶РґРµРЅРёРµ РЅРµ СЃРѕРІРїР°РґР°СЋС‚", Severity.Warning);
+            Snackbar.Add("Новый пароль и подтверждение не совпадают", Severity.Warning);
             return;
         }
 
@@ -115,14 +183,14 @@ public partial class Settings
             var (success, err) = await AuthClient.ChangePasswordAsync(new ChangePasswordRequest(_oldPassword, _newPassword));
             if (!success)
             {
-                Snackbar.Add(err ?? "РќРµ СѓРґР°Р»РѕСЃСЊ РёР·РјРµРЅРёС‚СЊ РїР°СЂРѕР»СЊ", Severity.Error);
+                Snackbar.Add(err ?? "Не удалось изменить пароль", Severity.Error);
                 return;
             }
 
             _oldPassword = string.Empty;
             _newPassword = string.Empty;
             _confirmPassword = string.Empty;
-            Snackbar.Add("РџР°СЂРѕР»СЊ СѓСЃРїРµС€РЅРѕ РёР·РјРµРЅС‘РЅ", Severity.Success);
+            Snackbar.Add("Пароль успешно изменён", Severity.Success);
         }
         finally
         {

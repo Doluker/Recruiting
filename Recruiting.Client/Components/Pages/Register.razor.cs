@@ -18,9 +18,24 @@ namespace Recruiting.Client.Components.Pages
         [Inject]
         private ISnackbar Snackbar { get; set; } = default!;
 
+        [Inject]
+        private IHhServiceClient HhClient { get; set; } = default!;
+
         private RegisterViewModel registerModel = new();
         private string? errorMessage;
         private bool isLoading = false;
+
+        private async Task HandleHhLoginAsync()
+        {
+            errorMessage = null;
+            var (url, error) = await HhClient.GetOAuthLoginUrlAsync();
+            if (string.IsNullOrWhiteSpace(url))
+            {
+                errorMessage = error ?? "OAuth hh.ru не настроен";
+                return;
+            }
+            Navigation.NavigateTo(url, forceLoad: true);
+        }
 
         private async Task HandleRegister()
         {

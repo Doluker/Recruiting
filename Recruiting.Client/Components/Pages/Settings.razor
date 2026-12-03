@@ -66,63 +66,65 @@
                         </span>
                         <span class="es-status-pill @(_settings?.HasHhToken == true ? "ok" : "off")">
                             <span class="es-status-dot"></span>
-                            <span>@(_settings?.HasHhToken == true ? "Подключён" : "Не подключён")</span>
+                            <span>@(_settings?.HasHhToken == true ? "Привязан" : "Не привязан")</span>
                         </span>
                     </div>
 
                     <p class="es-field-hint">
-                        Токен шифруется на сервере через Data Protection API и никогда не передаётся обратно в браузер.
+                        Привяжите аккаунт hh.ru через OAuth 2.0 для автоматического импорта вакансий и откликов. Токен шифруется на сервере и не передаётся в браузер.
                     </p>
 
-                    <div class="es-field-group">
-                        <label class="es-label">
-                            @(_settings?.HasHhToken == true ? "Новый токен hh.ru (оставьте пустым, чтобы не менять)" : "API-токен hh.ru")
-                        </label>
-                        <div class="es-input-wrap">
-                            <input type="@(_showToken ? "text" : "password")"
-                                   class="es-input es-input-with-icon"
-                                   @bind="_hhTokenInput"
-                                   @bind:event="oninput"
-                                   placeholder="Вставьте OAuth / API-токен hh.ru..." />
-                            <button type="button"
-                                    class="es-input-eye"
-                                    @onclick="() => _showToken = !_showToken"
-                                    tabindex="-1"
-                                    title="Показать / скрыть">
-                                <MudIcon Icon="@(_showToken ? Icons.Material.Outlined.VisibilityOff : Icons.Material.Outlined.Visibility)" Size="Size.Small" />
-                            </button>
+                    @if (_settings?.HasHhToken == true)
+                    {
+                        <div class="es-meta-line" style="margin-bottom: 10px;">
+                            Последнее обновление: @_settings.UpdatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")
                         </div>
-
-                        @if (_settings?.HasHhToken == true)
-                        {
-                            <div class="es-meta-line">
-                                Последнее обновление: @_settings.UpdatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")
-                            </div>
-                        }
-                    </div>
+                    }
+                    @if (_hhStatus != null)
+                    {
+                        <div class="es-meta-line" style="margin-bottom: 12px; font-weight: 600; color: @(_hhStatus.IsValid ? "var(--color-secondary)" : "var(--accent-danger)");">
+                            @(_hhStatus.IsValid
+                                ? $"Аккаунт: {_hhStatus.AccountName ?? "–"}{(!string.IsNullOrWhiteSpace(_hhStatus.EmployerName) ? $" · {_hhStatus.EmployerName}" : "")}"
+                                : (_hhStatus.Error ?? "Токен недействителен"))
+                        </div>
+                    }
 
                     <div class="es-btn-row">
+                        <button type="button"
+                                class="es-btn es-btn-primary"
+                                @onclick="ConnectHhOAuthAsync">
+                            <MudIcon Icon="@Icons.Material.Outlined.Login" Size="Size.Small" />
+                            <span>@(_settings?.HasHhToken == true ? "Перепривязать hh.ru" : "Привязать аккаунт hh.ru")</span>
+                        </button>
+
                         @if (_settings?.HasHhToken == true)
                         {
+                            <button type="button"
+                                    class="es-btn"
+                                    @onclick="CheckHhStatusAsync"
+                                    disabled="@(_isCheckingHh || _isSyncingHh)">
+                                <MudIcon Icon="@Icons.Material.Outlined.VerifiedUser" Size="Size.Small" />
+                                <span>@(_isCheckingHh ? "Проверка..." : "Проверить")</span>
+                            </button>
+
+                            <button type="button"
+                                    class="es-btn"
+                                    @onclick="SyncHhAsync"
+                                    disabled="@(_isSyncingHh || _isCheckingHh)">
+                                <MudIcon Icon="@Icons.Material.Outlined.Sync" Size="Size.Small" />
+                                <span>@(_isSyncingHh ? "Синхронизация..." : "Синхронизировать")</span>
+                            </button>
+
                             <button type="button"
                                     class="es-btn es-btn-danger"
                                     @onclick="DeleteTokenAsync"
                                     disabled="@_isSaving">
-                                <MudIcon Icon="@Icons.Material.Outlined.DeleteOutline" Size="Size.Small" />
-                                <span>Удалить токен</span>
+                                <MudIcon Icon="@Icons.Material.Outlined.LinkOff" Size="Size.Small" />
+                                <span>Отвязать</span>
                             </button>
                         }
-
-                        <button type="button"
-                                class="es-btn es-btn-primary"
-                                @onclick="SaveAsync"
-                                disabled="@(_isSaving || string.IsNullOrWhiteSpace(_hhTokenInput))">
-                            <MudIcon Icon="@Icons.Material.Outlined.Save" Size="Size.Small" />
-                            <span>@(_isSaving ? "Сохранение..." : "Сохранить")</span>
-                        </button>
                     </div>
                 </section>
-
                 <!-- Right Column: Security -->
                 <section class="es-section">
                     <div class="es-section-head">
@@ -169,6 +171,12 @@
                     </div>
 
                     <div class="es-btn-row">
+                        <button type="button"
+                                class="es-btn"
+                                @onclick="ConnectHhOAuthAsync">
+                            <MudIcon Icon="@Icons.Material.Outlined.Login" Size="Size.Small" />
+                            <span>Подключить через hh.ru OAuth</span>
+                        </button>
                         <button type="button"
                                 class="es-btn es-btn-primary"
                                 @onclick="ChangePasswordAsync"

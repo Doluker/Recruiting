@@ -8,4 +8,5 @@ public interface IUserSettingsService
     Task<UserSettingsDTO> UpdateSettingsAsync(UpdateUserSettingsRequest request, CancellationToken ct = default);
     Task<bool> DeleteHhTokenAsync(CancellationToken ct = default);
     Task<string?> GetDecryptedHhTokenAsync(int userId, CancellationToken ct = default);
+    Task SaveHhTokenForUserAsync(int userId, string token, CancellationToken ct = default);
 }
