@@ -19,19 +19,15 @@ public partial class Application
 
     public decimal? EducationScore { get; set; }
 
-    public int ApplicationStatusId { get; set; }
-
     public string? RejectReason { get; set; }
 
     public DateTime CreatedAt { get; set; }
 
     public DateTime UpdatedAt { get; set; }
 
-    public virtual FunnelStatus ApplicationStatus { get; set; } = null!;
-
     public virtual Candidate Candidate { get; set; } = null!;
 
-    public virtual ICollection<Letter> Letters { get; set; } = new List<Letter>();
+
 
 
 

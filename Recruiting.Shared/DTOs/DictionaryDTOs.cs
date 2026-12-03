@@ -24,9 +24,8 @@ namespace Recruiting.Shared.DTOs
         List<DictionaryDTO> Positions,
         List<DictionaryDTO> Skills,
         List<DictionaryDTO> VacancyStatuses,
-        List<DictionaryDTO> FunnelStatuses,
-        List<DictionaryDTO> LetterKinds,
-        List<DictionaryDTO> LetterStatuses,
+
+
         List<DictionaryDTO> ParseJobStatuses,
         List<DictionaryDTO> ResumeContentTypes,
         List<DictionaryDTO> Roles);

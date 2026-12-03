@@ -281,14 +281,12 @@
                             <HeaderContent>
                                 <MudTh Style="font-weight: 700;">Кандидат</MudTh>
                                 <MudTh Style="font-weight: 700;">Вакансия</MudTh>
-                                <MudTh Style="font-weight: 700;">Этап</MudTh>
                                 <MudTh Style="font-weight: 700;">Матчинг</MudTh>
                                 <MudTh Style="font-weight: 700;">Дата отклика</MudTh>
                             </HeaderContent>
                             <RowTemplate>
                                 <MudTd Style="font-weight: 600;">@context.CandidateName</MudTd>
                                 <MudTd>@context.VacancyTitle</MudTd>
-                                <MudTd><span class="badge-tag badge-tag-funnel">@context.ApplicationStatusName</span></MudTd>
                                 <MudTd Style="font-weight: 700; color: var(--color-secondary);">
                                     @(context.Score.HasValue ? $"{context.Score:0}%" : "–")
                                 </MudTd>
@@ -314,7 +312,7 @@
                                     Событий пока нет
                                 </div>
                                 <p style="font-size: 13.5px; color: var(--text-secondary); max-width: 520px; margin: 0 auto;">
-                                    Здесь будут отображаться события создания вакансий, загрузки резюме и смены этапов откликов.
+                                    Здесь будут отображаться события создания вакансий, загрузки резюме и действий рекрутеров.
                                 </p>
                             </div>
                         }

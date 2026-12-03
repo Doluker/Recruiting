@@ -40,29 +40,8 @@ public static class DictionarySeeder
             new() { Id = (int)VacancyStatusEnum.Archived, Name = "В архиве" }
         }, s => s.Id);
 
-        await Seed(db.FunnelStatuses, new List<FunnelStatus>
-        {
-            new() { Id = (int)FunnelStatusEnum.New,       Name = "Новый" },
-            new() { Id = (int)FunnelStatusEnum.Screening, Name = "Скрининг" },
-            new() { Id = (int)FunnelStatusEnum.Invited,   Name = "Приглашён" },
-            new() { Id = (int)FunnelStatusEnum.Interview, Name = "Интервью" },
-            new() { Id = (int)FunnelStatusEnum.Rejected,  Name = "Отказ" },
-            new() { Id = (int)FunnelStatusEnum.Hired,     Name = "Нанят" }
-        }, s => s.Id);
 
-        await Seed(db.LetterKinds, new List<LetterKind>
-        {
-            new() { Id = (int)LetterKindEnum.Invitation, Name = "Приглашение" },
-            new() { Id = (int)LetterKindEnum.Rejection,  Name = "Отказ" },
-            new() { Id = (int)LetterKindEnum.Screening,  Name = "Скрининг" }
-        }, s => s.Id);
 
-        await Seed(db.LetterStatuses, new List<LetterStatus>
-        {
-            new() { Id = (int)LetterStatusEnum.Queued, Name = "В очереди" },
-            new() { Id = (int)LetterStatusEnum.Sent,   Name = "Отправлено" },
-            new() { Id = (int)LetterStatusEnum.Failed, Name = "Ошибка" }
-        }, s => s.Id);
 
         await Seed(db.ParseJobStatuses, new List<ParseJobStatus>
         {
@@ -118,7 +97,7 @@ public static class DictionarySeeder
         string[] tables =
         [
             "Roles", "Sources", "Cities", "Educations", "Positions", "Skills",
-            "VacancyStatuses", "FunnelStatuses", "LetterKinds", "ParseJobStatuses", "ResumeContentTypes"
+            "VacancyStatuses", "ParseJobStatuses", "ResumeContentTypes"
         ];
 
         foreach (var table in tables)

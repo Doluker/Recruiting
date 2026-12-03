@@ -7,7 +7,6 @@ namespace Recruiting.Client.Interfaces
         Task<PagedResult<ApplicationDTO>?> GetApplicationsAsync(ApplicationFilter filter);
         Task<ApplicationDTO?> GetByIdAsync(int id);
 
-        Task<(bool Success, string? Error)> ChangeStageAsync(int applicationId, ChangeStageRequest request);
         Task<(bool Success, string? Error, int? Id)> CreateApplicationAsync(CreateApplicationRequest request);
     }
 }

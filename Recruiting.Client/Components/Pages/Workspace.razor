@@ -121,6 +121,10 @@
                                 }
                                 else
                                 {
+                                    <button type="button" class="btn-invite-pool-action" @onclick="@(() => InviteToInterviewAsync(CurrentCand))">
+                                        <MudIcon Icon="@Icons.Material.Outlined.EventAvailable" Size="Size.Small" />
+                                        <span>Пригласить на собеседование</span>
+                                    </button>
                                     <button type="button" class="btn-profile-danger" @onclick="@(() => RejectCandidateAsync(CurrentCand))">
                                         <span>Отказ</span>
                                     </button>
@@ -150,12 +154,22 @@
                             <div class="rf-cand-contacts">
                                 <span class="rf-contact-pill">
                                     <MudIcon Icon="@Icons.Material.Outlined.Phone" Size="Size.Small" />
-                                    <span>@CurrentCand.Phone</span>
+                                    <span>@(string.IsNullOrWhiteSpace(CurrentCand.Phone) ? "–" : CurrentCand.Phone)</span>
                                 </span>
-                                <span class="rf-contact-pill">
-                                    <MudIcon Icon="@Icons.Material.Outlined.Email" Size="Size.Small" />
-                                    <span>@CurrentCand.Telegram</span>
-                                </span>
+                                @if (!string.IsNullOrWhiteSpace(CurrentCand.Email))
+                                {
+                                    <a href="@GetEmailComposeUrl(CurrentCand)" target="_blank" rel="noopener" class="rf-contact-pill rf-contact-link" @onclick="@(() => LogContactAsync("Email", CurrentCand))">
+                                        <MudIcon Icon="@Icons.Material.Outlined.Email" Size="Size.Small" />
+                                        <span>@CurrentCand.Email</span>
+                                    </a>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(CurrentCand.TelegramHandle))
+                                {
+                                    <a href="@NormalizeTelegramUrl(CurrentCand.TelegramHandle)" target="_blank" rel="noopener" class="rf-contact-pill rf-contact-link" @onclick="@(() => LogContactAsync("Telegram", CurrentCand))">
+                                        <MudIcon Icon="@Icons.Material.Outlined.Send" Size="Size.Small" />
+                                        <span>@CurrentCand.TelegramHandle</span>
+                                    </a>
+                                }
                                 <span class="rf-contact-pill">
                                     <MudIcon Icon="@Icons.Material.Outlined.WorkOutline" Size="Size.Small" />
                                     <span>Стаж: @CurrentCand.Experience</span>
@@ -169,14 +183,14 @@
                                 }
                                 @if (!string.IsNullOrWhiteSpace(CurrentCand.GithubUrl))
                                 {
-                                    <a href="@NormalizeUrl(CurrentCand.GithubUrl)" target="_blank" rel="noopener" class="rf-contact-pill rf-contact-link">
+                                    <a href="@NormalizeGithubUrl(CurrentCand.GithubUrl)" target="_blank" rel="noopener" class="rf-contact-pill rf-contact-link" @onclick="@(() => LogContactAsync("GitHub", CurrentCand))">
                                         <MudIcon Icon="@Icons.Material.Outlined.Code" Size="Size.Small" />
                                         <span>GitHub</span>
                                     </a>
                                 }
                                 @if (!string.IsNullOrWhiteSpace(CurrentCand.LinkedinUrl))
                                 {
-                                    <a href="@NormalizeUrl(CurrentCand.LinkedinUrl)" target="_blank" rel="noopener" class="rf-contact-pill rf-contact-link">
+                                    <a href="@NormalizeLinkedinUrl(CurrentCand.LinkedinUrl)" target="_blank" rel="noopener" class="rf-contact-pill rf-contact-link" @onclick="@(() => LogContactAsync("LinkedIn", CurrentCand))">
                                         <MudIcon Icon="@Icons.Material.Outlined.Link" Size="Size.Small" />
                                         <span>LinkedIn</span>
                                     </a>
@@ -409,8 +423,113 @@
         _ => ""
     };
 
-    private static string NormalizeUrl(string url) =>
-        url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || url.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
-            ? url
-            : $"https://{url}";
+    private static string StripHostPrefixes(string raw, params string[] hosts)
+    {
+        var value = raw.Trim();
+        var changed = true;
+        while (changed)
+        {
+            changed = false;
+            value = value.TrimStart('/', '@');
+
+            if (value.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+            {
+                value = value[8..];
+                changed = true;
+            }
+            else if (value.StartsWith("http://", StringComparison.OrdinalIgnoreCase))
+            {
+                value = value[7..];
+                changed = true;
+            }
+
+            if (value.StartsWith("www.", StringComparison.OrdinalIgnoreCase))
+            {
+                value = value[4..];
+                changed = true;
+            }
+
+            foreach (var host in hosts)
+            {
+                if (value.StartsWith(host + "/", StringComparison.OrdinalIgnoreCase))
+                {
+                    value = value[(host.Length + 1)..];
+                    changed = true;
+                }
+                else if (value.Equals(host, StringComparison.OrdinalIgnoreCase))
+                {
+                    value = string.Empty;
+                    changed = true;
+                }
+            }
+        }
+
+        return value.TrimStart('/', '@');
+    }
+
+    private static string NormalizeTelegramUrl(string tg)
+    {
+        var path = StripHostPrefixes(tg, "t.me", "telegram.me", "telegram.dog");
+        return string.IsNullOrWhiteSpace(path) ? "https://t.me" : $"https://t.me/{path}";
+    }
+
+    private static string NormalizeGithubUrl(string url)
+    {
+        var path = StripHostPrefixes(url, "github.com");
+        return string.IsNullOrWhiteSpace(path) ? "https://github.com" : $"https://github.com/{path}";
+    }
+
+    private static string NormalizeLinkedinUrl(string url)
+    {
+        var path = StripHostPrefixes(url, "linkedin.com", "ru.linkedin.com");
+        if (string.IsNullOrWhiteSpace(path)) return "https://www.linkedin.com";
+        if (!path.Contains('/')) path = $"in/{path}";
+        return $"https://www.linkedin.com/{path}";
+    }
+
+    private static string GetHeadHunterUrl(CandModel cand)
+    {
+        if (!string.IsNullOrWhiteSpace(cand.SourceUrl) &&
+            cand.SourceUrl.Contains("hh.ru", StringComparison.OrdinalIgnoreCase))
+        {
+            var path = StripHostPrefixes(cand.SourceUrl, "hh.ru");
+            return string.IsNullOrWhiteSpace(path) ? "https://hh.ru" : $"https://hh.ru/{path}";
+        }
+
+        return "https://hh.ru";
+    }
+
+    private string GetEmailComposeUrl(CandModel cand)
+    {
+        var candidateEmail = cand.Email?.Trim() ?? string.Empty;
+        var to = Uri.EscapeDataString(candidateEmail);
+        var subject = Uri.EscapeDataString($"Вакансия: {CurrentVacancyTitle}");
+
+        var recruiterEmail = _recruiterEmail?.Trim() ?? string.Empty;
+        var atIndex = recruiterEmail.LastIndexOf('@');
+        var domain = atIndex >= 0 && atIndex < recruiterEmail.Length - 1
+            ? recruiterEmail[(atIndex + 1)..].ToLowerInvariant()
+            : string.Empty;
+
+        return domain switch
+        {
+            "gmail.com" or "googlemail.com" =>
+                $"https://mail.google.com/mail/?view=cm&fs=1&to={to}&su={subject}",
+            "yandex.ru" or "yandex.com" or "yandex.by" or "yandex.kz" or "ya.ru" or "narod.ru" =>
+                $"https://mail.yandex.ru/compose?to={to}&subject={subject}",
+            "mail.ru" or "inbox.ru" or "list.ru" or "bk.ru" or "internet.ru" or "xmail.ru" =>
+                $"https://e.mail.ru/compose/?to={to}&subject={subject}",
+            "outlook.com" or "hotmail.com" or "live.com" or "msn.com" =>
+                $"https://outlook.live.com/mail/0/deeplink/compose?to={to}&subject={subject}",
+            "rambler.ru" or "lenta.ru" or "autorambler.ru" or "myrambler.ru" or "ro.ru" =>
+                $"https://mail.rambler.ru/compose?to={to}&subject={subject}",
+            "icloud.com" or "me.com" or "mac.com" =>
+                "https://www.icloud.com/mail/",
+            "yahoo.com" or "ymail.com" =>
+                $"https://compose.mail.yahoo.com/?to={to}&subject={subject}",
+            "proton.me" or "protonmail.com" or "pm.me" =>
+                "https://mail.proton.me/u/0/inbox",
+            _ => $"mailto:{candidateEmail}?subject={subject}"
+        };
+    }
 }

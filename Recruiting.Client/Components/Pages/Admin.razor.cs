@@ -39,7 +39,6 @@ public partial class Admin
     private string _vacancySearch = "";
     private string _candidateSearch = "";
     private string _applicationSearch = "";
-    public IReadOnlyList<DictionaryDTO> FunnelStatuses => _references?.FunnelStatuses ?? (IReadOnlyList<DictionaryDTO>)Array.Empty<DictionaryDTO>();
     public IEnumerable<DictionaryDTO> FilteredSkills =>
         _skills.Where(s => string.IsNullOrWhiteSpace(_skillSearch) || s.Name.Contains(_skillSearch, StringComparison.OrdinalIgnoreCase));
     public IEnumerable<DictionaryDTO> FilteredCities =>
@@ -71,7 +70,7 @@ public partial class Admin
             var refTask = DictionaryService.GetBootstrapAsync();
             var vacTask = VacancyService.GetVacanciesAsync(new VacancyFilter { Page = 1, PageSize = 100 });
             var candTask = CandidateService.GetCandidatesAsync(new CandidateFilter { Page = 1, PageSize = 100 });
-            var appTask = ApplicationService.GetApplicationsAsync(new ApplicationFilter(null, null, null, 1, 100));
+            var appTask = ApplicationService.GetApplicationsAsync(new ApplicationFilter(null, null, 1, 100));
             await Task.WhenAll(refTask, vacTask, candTask, appTask);
             _references = await refTask;
             if (_references != null)
