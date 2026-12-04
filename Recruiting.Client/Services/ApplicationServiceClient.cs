@@ -4,7 +4,7 @@ using System.Net.Http.Json;
 
 namespace Recruiting.Client.Services
 {
-    public class ApplicationServiceClient: IApplicationServiceClient
+    public class ApplicationServiceClient : IApplicationServiceClient
     {
         private readonly HttpClient _http;
         public ApplicationServiceClient(HttpClient http)
@@ -30,8 +30,32 @@ namespace Recruiting.Client.Services
                 var res = await response.Content.ReadFromJsonAsync<OperationResult>();
                 return (true, null, res?.EntityId);
             }
-            var err = await response.Content.ReadFromJsonAsync<ApiError>();
-            return (false, err?.Message ?? "Ошибка создания отклика", null);
+
+            try
+            {
+                var err = await response.Content.ReadFromJsonAsync<ApiError>();
+                return (false, err?.Message ?? "Ошибка создания отклика", null);
+            }
+            catch
+            {
+                return (false, $"Ошибка создания отклика ({(int)response.StatusCode})", null);
+            }
+        }
+        public async Task<(bool Success, string? Error)> DeleteApplicationAsync(int id)
+        {
+            var response = await _http.DeleteAsync($"api/applications/{id}");
+            if (response.IsSuccessStatusCode)
+                return (true, null);
+
+            try
+            {
+                var err = await response.Content.ReadFromJsonAsync<ApiError>();
+                return (false, err?.Message ?? "Ошибка удаления отклика");
+            }
+            catch
+            {
+                return (false, $"Ошибка удаления отклика ({(int)response.StatusCode})");
+            }
         }
     }
 }

@@ -1,10 +1,10 @@
-﻿using Recruiting.Client.Interfaces;
+using Recruiting.Client.Interfaces;
 using Recruiting.Shared.DTOs;
 using System.Net.Http.Json;
 
 namespace Recruiting.Client.Services
 {
-    public class CandidateServiceClient: ICandidateServiceClient
+    public class CandidateServiceClient : ICandidateServiceClient
     {
         private readonly HttpClient _http;
         public CandidateServiceClient(HttpClient http)
@@ -21,6 +21,22 @@ namespace Recruiting.Client.Services
         public async Task<CandidateDTO?> GetByIdAsync(int id)
         {
             return await _http.GetFromJsonAsync<CandidateDTO>($"api/candidates/{id}");
+        }
+        public async Task<(bool Success, string? Error)> DeleteCandidateAsync(int id)
+        {
+            var response = await _http.DeleteAsync($"api/candidates/{id}");
+            if (response.IsSuccessStatusCode)
+                return (true, null);
+
+            try
+            {
+                var err = await response.Content.ReadFromJsonAsync<ApiError>();
+                return (false, err?.Message ?? "Ошибка удаления кандидата");
+            }
+            catch
+            {
+                return (false, $"Ошибка удаления кандидата ({(int)response.StatusCode})");
+            }
         }
     }
 }

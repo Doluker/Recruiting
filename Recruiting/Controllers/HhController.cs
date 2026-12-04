@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Recruiting.Interfaces;
@@ -8,67 +9,49 @@ namespace Recruiting.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
-public class HhController : ControllerBase
+public class HhController(IHhService hhService) : ControllerBase
 {
-    private readonly IHhService _hhService;
-
-    public HhController(IHhService hhService)
-    {
-        _hhService = hhService;
-    }
-
     [HttpGet("status")]
     public async Task<ActionResult<HhStatusDTO>> GetStatus(CancellationToken ct)
     {
-        var status = await _hhService.GetStatusAsync(ct);
+        var status = await hhService.GetStatusAsync(ct);
         return Ok(status);
     }
 
     [HttpPost("sync")]
     public async Task<ActionResult<HhSyncResultDTO>> Sync(CancellationToken ct)
     {
-        var result = await _hhService.SyncAsync(ct);
+        var result = await hhService.SyncAsync(ct);
         return Ok(result);
     }
 
     [HttpGet("public-vacancies")]
     public async Task<ActionResult<HhPublicVacancySearchResult>> SearchPublicVacancies(
         [FromQuery] string? query,
-        [FromQuery] int page = 1,
-        [FromQuery] int perPage = 10,
+        [FromQuery, Range(1, int.MaxValue)] int page = 1,
+        [FromQuery, Range(1, 100)] int perPage = 10,
         CancellationToken ct = default)
     {
-        var result = await _hhService.SearchPublicVacanciesAsync(query ?? string.Empty, page, perPage, ct);
+        var result = await hhService.SearchPublicVacanciesAsync(query ?? string.Empty, page, perPage, ct);
         return Ok(result);
     }
 
     [HttpPost("public-vacancies/{hhVacancyId}/import")]
     public async Task<IActionResult> ImportPublicVacancy(string hhVacancyId, CancellationToken ct)
     {
-        var (success, error, vacancyId) = await _hhService.ImportPublicVacancyAsync(hhVacancyId, ct);
+        var (success, error, vacancyId) = await hhService.ImportPublicVacancyAsync(hhVacancyId, ct);
         if (!success)
             return BadRequest(new ApiError("HH_IMPORT_FAILED", error ?? "Не удалось импортировать вакансию с hh.ru"));
+
         return Ok(new OperationResult(true, "Вакансия импортирована с hh.ru", vacancyId));
     }
 
     [HttpGet("oauth/url")]
-    public IActionResult GetOAuthUrl()
-    {
-        var (success, url, error) = _hhService.GetOAuthAuthorizeUrl(isLoginFlow: false);
-        if (!success || string.IsNullOrWhiteSpace(url))
-            return BadRequest(new ApiError("HH_OAUTH_NOT_CONFIGURED", error ?? "OAuth hh.ru не настроен"));
-        return Ok(new { url });
-    }
+    public IActionResult GetOAuthUrl() => BuildOAuthUrlResponse(isLoginFlow: false);
 
     [HttpGet("oauth/login-url")]
     [AllowAnonymous]
-    public IActionResult GetOAuthLoginUrl()
-    {
-        var (success, url, error) = _hhService.GetOAuthAuthorizeUrl(isLoginFlow: true);
-        if (!success || string.IsNullOrWhiteSpace(url))
-            return BadRequest(new ApiError("HH_OAUTH_NOT_CONFIGURED", error ?? "OAuth hh.ru не настроен"));
-        return Ok(new { url });
-    }
+    public IActionResult GetOAuthLoginUrl() => BuildOAuthUrlResponse(isLoginFlow: true);
 
     [HttpGet("oauth/callback")]
     [AllowAnonymous]
@@ -80,16 +63,28 @@ public class HhController : ControllerBase
     {
         if (!string.IsNullOrWhiteSpace(error) || string.IsNullOrWhiteSpace(code) || string.IsNullOrWhiteSpace(state))
         {
-            return Redirect($"/settings?hh=error&reason={Uri.EscapeDataString(error ?? "access_denied")}");
+            var reason = Uri.EscapeDataString(error ?? "access_denied");
+            return LocalRedirect($"/settings?hh=error&reason={reason}");
         }
 
-        var (success, isLoginFlow, redirectPath, errMsg) = await _hhService.HandleOAuthCallbackAsync(code, state, ct);
+        var (success, isLoginFlow, redirectPath, errMsg) = await hhService.HandleOAuthCallbackAsync(code, state, ct);
         if (!success)
         {
             var errTarget = isLoginFlow ? "/login" : "/settings";
-            return Redirect($"{errTarget}?hh=error&reason={Uri.EscapeDataString(errMsg ?? "token_exchange_failed")}");
+            var reason = Uri.EscapeDataString(errMsg ?? "token_exchange_failed");
+            return LocalRedirect($"{errTarget}?hh=error&reason={reason}");
         }
 
-        return Redirect(redirectPath ?? (isLoginFlow ? "/workspace" : "/settings?hh=connected"));
+        var target = redirectPath ?? (isLoginFlow ? "/workspace" : "/settings?hh=connected");
+        return Url.IsLocalUrl(target) ? LocalRedirect(target) : LocalRedirect("/workspace");
+    }
+
+    private IActionResult BuildOAuthUrlResponse(bool isLoginFlow)
+    {
+        var (success, url, error) = hhService.GetOAuthAuthorizeUrl(isLoginFlow);
+        if (!success || string.IsNullOrWhiteSpace(url))
+            return BadRequest(new ApiError("HH_OAUTH_NOT_CONFIGURED", error ?? "OAuth hh.ru не настроен"));
+
+        return Ok(new { url });
     }
 }

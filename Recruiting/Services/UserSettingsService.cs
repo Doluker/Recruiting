@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Recruiting.Interfaces;
@@ -41,50 +42,16 @@ public class UserSettingsService : IUserSettingsService
             setting.UpdatedAt);
     }
 
-    public async Task<UserSettingsDTO> UpdateSettingsAsync(UpdateUserSettingsRequest request, CancellationToken ct = default)
+    public async Task DeleteHhTokenAsync(CancellationToken ct = default)
     {
         var userId = _currentUser.UserId ?? throw new UnauthorizedAccessException();
 
         var setting = await _db.UserSettings.FirstOrDefaultAsync(s => s.UserId == userId, ct);
-        if (setting == null)
-        {
-            setting = new UserSetting
-            {
-                UserId = userId,
-                UpdatedAt = DateTime.UtcNow
-            };
-            _db.UserSettings.Add(setting);
-        }
-
-        if (string.IsNullOrWhiteSpace(request.HhToken))
-        {
-            setting.HhTokenEncrypted = null;
-        }
-        else
-        {
-            setting.HhTokenEncrypted = _protector.Protect(request.HhToken.Trim());
-        }
-
-        setting.UpdatedAt = DateTime.UtcNow;
-        await _db.SaveChangesAsync(ct);
-
-        return new UserSettingsDTO(
-            setting.Id,
-            !string.IsNullOrWhiteSpace(setting.HhTokenEncrypted),
-            setting.UpdatedAt);
-    }
-
-    public async Task<bool> DeleteHhTokenAsync(CancellationToken ct = default)
-    {
-        var userId = _currentUser.UserId ?? throw new UnauthorizedAccessException();
-
-        var setting = await _db.UserSettings.FirstOrDefaultAsync(s => s.UserId == userId, ct);
-        if (setting == null) return true;
+        if (setting == null || setting.HhTokenEncrypted == null) return;
 
         setting.HhTokenEncrypted = null;
         setting.UpdatedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync(ct);
-        return true;
     }
 
     public async Task<string?> GetDecryptedHhTokenAsync(int userId, CancellationToken ct = default)
@@ -96,11 +63,20 @@ public class UserSettingsService : IUserSettingsService
         if (string.IsNullOrWhiteSpace(setting?.HhTokenEncrypted))
             return null;
 
-        return _protector.Unprotect(setting.HhTokenEncrypted);
+        try
+        {
+            return _protector.Unprotect(setting.HhTokenEncrypted);
+        }
+        catch (CryptographicException)
+        {
+            return null;
+        }
     }
 
     public async Task SaveHhTokenForUserAsync(int userId, string token, CancellationToken ct = default)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(token);
+
         var setting = await _db.UserSettings.FirstOrDefaultAsync(s => s.UserId == userId, ct);
         if (setting == null)
         {

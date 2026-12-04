@@ -27,42 +27,11 @@ namespace Recruiting.Shared.DTOs
         string? ParseJobStatus,
         string Message);
 
-    public record ParseJobDTO(
-        int Id,
-        int ResumeFileId,
-        int ParseJobStatusId,
-        string ParseJobStatusName,
-        int Attempts,
-        string? Error,
-        DateTime CreatedAt,
-        DateTime? StartedAt,
-        DateTime? LockedUntil,
-        DateTime? FinishedAt);
-
-    /// <summary>Результат парсинга — плоский, чтобы клиенту не тащить JSON.</summary>
-    public record ParseJobResultDTO(
-        int ResumeFileId,
-        string? Surname,
-        string? Name,
-        string? Patronymic,
-        string? Email,
-        string? Phone,
-        string? Position,
-        string? City,
-        string? Education,
-        int? ExperienceYears,
-        List<string> Skills,
-        string? RawText);
-
-    public record ResumeFileFilter(
-        int? CandidateId,
-        int? ParseJobStatusId,
-        int Page = 1,
-        int PageSize = 20);
-
     public record ResumeQueueStatsDTO(
         int TotalFiles,
         int InQueueCount,
         int CompletedCount,
         int RecentErrorsCount10Min);
+
+    public record ParseJobMessage(int ParseJobId);
 }

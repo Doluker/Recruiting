@@ -6,7 +6,6 @@ namespace Recruiting.Seeders;
 
 public static class DictionarySeeder
 {
-
     /// <summary>
     /// Заполняет справочники. Id берутся из enum'ов — поэтому enum и БД не могут разъехаться.
     /// Идемпотентно: недостающие строки добавляются, существующие не трогаются.
@@ -21,15 +20,13 @@ public static class DictionarySeeder
         await Seed(db.Roles, new List<Role>
         {
             new() { Id = (int)RoleEnum.Admin, Name = "Admin" },
-            new() { Id = (int)RoleEnum.Hr,     Name = "HR" }
+            new() { Id = (int)RoleEnum.Hr,    Name = "HR" }
         }, r => r.Id);
 
         await Seed(db.Sources, new List<Source>
         {
-            new() { Id = (int)SourceEnum.Manual,     Name = "Вручную" },
-            new() { Id = (int)SourceEnum.Hh,         Name = "hh.ru" },
-            new() { Id = (int)SourceEnum.HabrCareer, Name = "Habr Career" },
-            new() { Id = (int)SourceEnum.Nejkareru,  Name = "Nejkareru" }
+            new() { Id = (int)SourceEnum.Manual, Name = "Вручную" },
+            new() { Id = (int)SourceEnum.Hh,     Name = "hh.ru" }
         }, s => s.Id);
 
         await Seed(db.VacancyStatuses, new List<VacancyStatus>
@@ -39,9 +36,6 @@ public static class DictionarySeeder
             new() { Id = (int)VacancyStatusEnum.Closed,   Name = "Закрыта" },
             new() { Id = (int)VacancyStatusEnum.Archived, Name = "В архиве" }
         }, s => s.Id);
-
-
-
 
         await Seed(db.ParseJobStatuses, new List<ParseJobStatus>
         {
@@ -80,7 +74,7 @@ public static class DictionarySeeder
     private static async Task Seed<T>(DbSet<T> set, List<T> items, Func<T, int> idSelector)
         where T : class
     {
-        var existing = await set.ToListAsync();
+        var existing = await set.AsNoTracking().ToListAsync();
         var existingIds = existing.Select(idSelector).ToHashSet();
         var missing = items.Where(x => !existingIds.Contains(idSelector(x))).ToList();
 
@@ -106,26 +100,29 @@ public static class DictionarySeeder
             await db.Database.ExecuteSqlRawAsync(sql);
         }
     }
+
     private static async Task SeedAdminUserAsync(DataBaseContext db, IConfiguration config)
     {
         var adminEmail = config["Admin:Email"];
         var adminUserName = config["Admin:UserName"];
         var adminPassword = config["Admin:Password"];
-        if (string.IsNullOrWhiteSpace(adminEmail) || string.IsNullOrWhiteSpace(adminUserName) || string.IsNullOrWhiteSpace(adminPassword)) return;
+        if (string.IsNullOrWhiteSpace(adminEmail) || string.IsNullOrWhiteSpace(adminUserName) || string.IsNullOrWhiteSpace(adminPassword))
+            return;
+
         var adminExists = await db.Users.AnyAsync(u => u.RoleId == (int)RoleEnum.Admin || u.Email == adminEmail);
-        if (!adminExists && config["Admin:Email"] != null && config["Admin:UserName"] != null && config["Admin:Password"] != null)
+        if (adminExists)
+            return;
+
+        var adminUser = new User
         {
-            var adminUser = new User
-            {
-                Email = config["Admin:Email"],
-                UserName = config["Admin:UserName"],
-                PasswordHash = BCrypt.Net.BCrypt.HashPassword(config["Admin:Password"]),
-                RoleId = (int)RoleEnum.Admin,
-                IsActive = true,
-                CreatedAt = DateTime.UtcNow
-            };
-            await db.Users.AddAsync(adminUser);
-            await db.SaveChangesAsync();
-        }
+            Email = adminEmail,
+            UserName = adminUserName,
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword(adminPassword),
+            RoleId = (int)RoleEnum.Admin,
+            IsActive = true,
+            CreatedAt = DateTime.UtcNow
+        };
+        await db.Users.AddAsync(adminUser);
+        await db.SaveChangesAsync();
     }
 }

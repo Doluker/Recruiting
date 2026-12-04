@@ -11,6 +11,9 @@ public partial class CreateVacancyDialog
 {
     [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = null!;
     [Parameter] public ReferenceDataDTO? References { get; set; }
+    [Parameter] public VacancyDTO? EditVacancy { get; set; }
+
+    private bool IsEditMode => EditVacancy is not null;
 
     private bool _isLoading = true;
     private bool _isSaving = false;
@@ -47,6 +50,22 @@ public partial class CreateVacancyDialog
         try
         {
             _references = References ?? await DictionaryService.GetBootstrapAsync();
+            if (EditVacancy is not null)
+            {
+                _model = new VacancyFormModel
+                {
+                    Title = EditVacancy.Title,
+                    Description = EditVacancy.Description,
+                    CityId = EditVacancy.CityId,
+                    EducationId = EditVacancy.EducationId,
+                    SalaryFrom = EditVacancy.SalaryFrom,
+                    SalaryTo = EditVacancy.SalaryTo,
+                    ExperienceYears = EditVacancy.ExperienceYears
+                };
+                _selectedSkills = EditVacancy.Skills
+                    .Select(s => new SelectedSkillItem(s.SkillId, s.SkillName, s.IsRequired))
+                    .ToList();
+            }
         }
         catch (Exception ex)
         {
@@ -73,7 +92,7 @@ public partial class CreateVacancyDialog
 
     private void RemoveSkill(int skillId) => _selectedSkills.RemoveAll(s => s.SkillId == skillId);
 
-    private async Task SaveVacancyAsync(bool isDraft)
+    private async Task SaveVacancyAsync()
     {
         if (string.IsNullOrWhiteSpace(_model.Title) || _model.Title.Trim().Length < 3)
         {
@@ -90,24 +109,46 @@ public partial class CreateVacancyDialog
         _isSaving = true;
         try
         {
-            var activeStatus = _references?.VacancyStatuses?.FirstOrDefault(s => s.Name.Contains("Активн", StringComparison.OrdinalIgnoreCase))?.Id
-                               ?? (int)VacancyStatusEnum.Active;
-            var draftStatus = _references?.VacancyStatuses?.FirstOrDefault(s => s.Name.Contains("Чернов", StringComparison.OrdinalIgnoreCase))?.Id
-                              ?? (int)VacancyStatusEnum.Draft;
-
-            var statusId = isDraft ? draftStatus : activeStatus;
-
-            var sourceId = _references?.Sources?.FirstOrDefault(s => s.Name.Contains("Ручн", StringComparison.OrdinalIgnoreCase))?.Id
-                           ?? (int)SourceEnum.Manual;
-
             var skillsRequest = _selectedSkills
                 .Select(s => new VacancySkillRequest(s.SkillId, s.IsRequired))
                 .ToList();
 
+            if (IsEditMode)
+            {
+                var updateRequest = new UpdateVacancyRequest(
+                    Title: _model.Title.Trim(),
+                    Description: _model.Description,
+                    VacancyStatusId: EditVacancy!.VacancyStatusId,
+                    CityId: _model.CityId,
+                    SourceId: EditVacancy.SourceId,
+                    SalaryFrom: _model.SalaryFrom,
+                    SalaryTo: _model.SalaryTo,
+                    ExperienceYears: _model.ExperienceYears,
+                    EducationId: _model.EducationId,
+                    Skills: skillsRequest);
+
+                var (updated, updateError) = await VacancyService.UpdateVacancyAsync(EditVacancy.Id, updateRequest);
+                if (updated)
+                {
+                    Snackbar.Add("Вакансия успешно обновлена!", Severity.Success);
+                    MudDialog.Close(DialogResult.Ok(EditVacancy.Id));
+                }
+                else
+                {
+                    Snackbar.Add(updateError ?? "Не удалось обновить вакансию", Severity.Error);
+                }
+                return;
+            }
+
+            var activeStatus = _references?.VacancyStatuses?.FirstOrDefault(s => s.Name.Contains("Активн", StringComparison.OrdinalIgnoreCase))?.Id
+                               ?? (int)VacancyStatusEnum.Active;
+            var sourceId = _references?.Sources?.FirstOrDefault(s => s.Name.Contains("Ручн", StringComparison.OrdinalIgnoreCase))?.Id
+                           ?? (int)SourceEnum.Manual;
+
             var request = new CreateVacancyRequest(
                 Title: _model.Title.Trim(),
                 Description: _model.Description,
-                VacancyStatusId: statusId,
+                VacancyStatusId: activeStatus,
                 CityId: _model.CityId,
                 SourceId: sourceId,
                 SalaryFrom: _model.SalaryFrom,

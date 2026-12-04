@@ -1,4 +1,4 @@
-﻿using Recruiting.Shared.DTOs;
+using Recruiting.Shared.DTOs;
 
 namespace Recruiting.Interfaces
 {
@@ -6,8 +6,6 @@ namespace Recruiting.Interfaces
     {
         Task<PagedResult<CandidateDTO>> GetCandidatesAsync(CandidateFilter filter);
         Task<CandidateDTO?> GetCandidateByIdAsync(int id);
-        Task<(bool Success, string? Error, int? Id)> CreateCandidateAsync(CreateCandidateRequest request);
-        Task<(bool Success, string? Error)> UpdateCandidateAsync(int id, UpdateCandidateRequest request);
         Task<(bool Success, string? Error)> DeleteCandidateAsync(int id);
     }
 }

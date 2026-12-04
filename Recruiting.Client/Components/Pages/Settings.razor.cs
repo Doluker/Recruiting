@@ -25,7 +25,6 @@ public partial class Settings
     private UserSettingsDTO? _settings;
     private ResumeQueueStatsDTO? _queueStats;
     private HhStatusDTO? _hhStatus;
-    private string _hhTokenInput = string.Empty;
 
     private string _oldPassword = string.Empty;
     private string _newPassword = string.Empty;
@@ -65,31 +64,6 @@ public partial class Settings
         finally
         {
             _isLoading = false;
-        }
-    }
-
-    private async Task SaveAsync()
-    {
-        if (string.IsNullOrWhiteSpace(_hhTokenInput)) return;
-
-        _isSaving = true;
-        try
-        {
-            var (data, err) = await SettingsClient.UpdateSettingsAsync(new UpdateUserSettingsRequest(_hhTokenInput.Trim()));
-            if (err != null)
-            {
-                Snackbar.Add(err, Severity.Error);
-                return;
-            }
-
-            _settings = data;
-            _hhStatus = null;
-            _hhTokenInput = string.Empty;
-            Snackbar.Add("Токен hh.ru зашифрован и сохранён", Severity.Success);
-        }
-        finally
-        {
-            _isSaving = false;
         }
     }
 

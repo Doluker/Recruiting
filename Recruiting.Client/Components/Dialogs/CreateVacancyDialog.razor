@@ -11,7 +11,7 @@
                 <MudIcon Icon="@Icons.Material.Outlined.PostAdd" Size="Size.Small" />
             </div>
             <div>
-                <div class="rf-vacancy-title">Создание вакансии</div>
+                <div class="rf-vacancy-title">@(IsEditMode ? "Редактирование вакансии" : "Создание вакансии")</div>
                 <div class="rf-vacancy-subtitle">Заполните основные параметры, требования к опыту и ключевые навыки</div>
             </div>
         </div>
@@ -125,8 +125,8 @@
     <DialogActions>
         <div class="rf-dialog-actions">
             <button type="button" class="rf-btn-soft" @onclick="Cancel" disabled="@_isSaving">Отмена</button>
-            <button type="button" class="rf-btn-primary" @onclick="@(() => SaveVacancyAsync(isDraft: false))" disabled="@_isSaving">
-                @(_isSaving ? "Сохранение..." : "Создать вакансию")
+            <button type="button" class="rf-btn-primary" @onclick="SaveVacancyAsync" disabled="@_isSaving">
+                @(_isSaving ? "Сохранение..." : (IsEditMode ? "Сохранить изменения" : "Создать вакансию"))
             </button>
         </div>
     </DialogActions>

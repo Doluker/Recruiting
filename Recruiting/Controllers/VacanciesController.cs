@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Recruiting.Interfaces;
 using Recruiting.Shared.DTOs;
@@ -40,12 +40,12 @@ public class VacanciesController : ControllerBase
     public async Task<IActionResult> Create([FromBody] CreateVacancyRequest request)
     {
         var (success, error, id) = await _vacancyService.CreateVacancyAsync(request);
-        if (!success)
+        if (!success || id is null)
         {
             return BadRequest(new ApiError("CREATE_FAILED", error ?? "Ошибка создания вакансии"));
         }
 
-        return CreatedAtAction(nameof(GetById), new { id = id!.Value }, new OperationResult(true, "Вакансия создана", id));
+        return CreatedAtAction(nameof(GetById), new { id = id.Value }, new OperationResult(true, "Вакансия создана", id));
     }
 
     [HttpPut("{id:int}")]

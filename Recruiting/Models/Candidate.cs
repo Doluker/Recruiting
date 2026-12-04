@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace Recruiting.Models;
@@ -50,4 +50,6 @@ public partial class Candidate
     public virtual Position? Position { get; set; }
 
     public virtual ICollection<ResumeFile> ResumeFiles { get; set; } = new List<ResumeFile>();
+
+    public virtual Source Source { get; set; } = null!;
 }

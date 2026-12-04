@@ -25,13 +25,9 @@ public partial class User
 
     public virtual ICollection<Candidate> Candidates { get; set; } = new List<Candidate>();
 
-
-
     public virtual ICollection<ResumeFile> ResumeFiles { get; set; } = new List<ResumeFile>();
 
     public virtual Role Role { get; set; } = null!;
-
-
 
     public virtual UserSetting? UserSetting { get; set; }
 

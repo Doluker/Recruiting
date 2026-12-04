@@ -24,13 +24,6 @@ public class SettingsController : ControllerBase
         return Ok(result);
     }
 
-    [HttpPut]
-    public async Task<ActionResult<UserSettingsDTO>> Update([FromBody] UpdateUserSettingsRequest request, CancellationToken ct)
-    {
-        var result = await _settingsService.UpdateSettingsAsync(request, ct);
-        return Ok(result);
-    }
-
     [HttpDelete("hh-token")]
     public async Task<ActionResult<OperationResult>> DeleteHhToken(CancellationToken ct)
     {
