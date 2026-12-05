@@ -44,7 +44,7 @@
 
                 <div class="ep-title-block">
                     <div class="ep-kicker">
-                        <span>@_profile.RoleName</span>
+                        <span>@(IsAdmin ? "Администратор" : "Рекрутер")</span>
                         <span class="ep-dot">•</span>
                         <span class="ep-status-text">@(_profile.IsActive ? "Активный аккаунт" : "Заблокирован")</span>
                         <span class="ep-dot">•</span>
@@ -56,10 +56,20 @@
             </div>
 
             <div class="ep-actions">
-                <a href="workspace" class="ep-action-link">
-                    <span>К откликам</span>
-                    <MudIcon Icon="@Icons.Material.Outlined.ArrowForward" Size="Size.Small" />
-                </a>
+                @if (IsAdmin)
+                {
+                    <a href="admin" class="ep-action-link">
+                        <span>В админ-панель</span>
+                        <MudIcon Icon="@Icons.Material.Outlined.ArrowForward" Size="Size.Small" />
+                    </a>
+                }
+                else
+                {
+                    <a href="workspace" class="ep-action-link">
+                        <span>К откликам</span>
+                        <MudIcon Icon="@Icons.Material.Outlined.ArrowForward" Size="Size.Small" />
+                    </a>
+                }
                 <a href="settings" class="ep-action-link muted">
                     <MudIcon Icon="@Icons.Material.Outlined.Tune" Size="Size.Small" />
                     <span>Настройки</span>
@@ -69,94 +79,186 @@
 
         <!-- Flat Metrics Strip with vertical dividers -->
         <section class="ep-metrics-strip">
-            <div class="ep-metric">
-                <div class="ep-metric-val">@_vacanciesCount</div>
-                <div class="ep-metric-lbl">Вакансий в работе</div>
-            </div>
-            <div class="ep-metric">
-                <div class="ep-metric-val">@(_queueStats?.TotalFiles ?? 0)</div>
-                <div class="ep-metric-lbl">Загружено PDF</div>
-            </div>
-            <div class="ep-metric">
-                <div class="ep-metric-val">@(_queueStats?.CompletedCount ?? 0)</div>
-                <div class="ep-metric-lbl">Разобрано AI</div>
-            </div>
-            <div class="ep-metric">
-                <div class="ep-metric-val">@GetParseSuccessRate()%</div>
-                <div class="ep-metric-lbl">Успешность разбора</div>
-            </div>
+            @if (IsAdmin)
+            {
+                <div class="ep-metric">
+                    <div class="ep-metric-val">@_usersCount</div>
+                    <div class="ep-metric-lbl">Пользователей</div>
+                </div>
+                <div class="ep-metric">
+                    <div class="ep-metric-val">@_vacanciesCount</div>
+                    <div class="ep-metric-lbl">Вакансий в системе</div>
+                </div>
+                <div class="ep-metric">
+                    <div class="ep-metric-val">@_candidatesCount</div>
+                    <div class="ep-metric-lbl">Кандидатов в базе</div>
+                </div>
+                <div class="ep-metric">
+                    <div class="ep-metric-val">@_skillsCount</div>
+                    <div class="ep-metric-lbl">Навыков в справочнике</div>
+                </div>
+            }
+            else
+            {
+                <div class="ep-metric">
+                    <div class="ep-metric-val">@_vacanciesCount</div>
+                    <div class="ep-metric-lbl">Вакансий в работе</div>
+                </div>
+                <div class="ep-metric">
+                    <div class="ep-metric-val">@(_queueStats?.TotalFiles ?? 0)</div>
+                    <div class="ep-metric-lbl">Загружено резюме</div>
+                </div>
+                <div class="ep-metric">
+                    <div class="ep-metric-val">@(_queueStats?.CompletedCount ?? 0)</div>
+                    <div class="ep-metric-lbl">Разобрано AI</div>
+                </div>
+                <div class="ep-metric">
+                    <div class="ep-metric-val">@GetParseSuccessRate()%</div>
+                    <div class="ep-metric-lbl">Успешность разбора</div>
+                </div>
+            }
         </section>
 
         <!-- Asymmetric 2-Column Content -->
         <div class="ep-columns">
-            <!-- Left: Recent Vacancies Table -->
-            <section class="ep-col-main">
-                <div class="ep-section-head">
-                    <h2 class="ep-section-title">Активные вакансии</h2>
-                    <a href="workspace" class="ep-inline-link">Все вакансии →</a>
-                </div>
+            @if (IsAdmin)
+            {
+                <!-- Left: Recent Activity Logs for Admin -->
+                <section class="ep-col-main">
+                    <div class="ep-section-head">
+                        <h2 class="ep-section-title">Последние события системы</h2>
+                        <a href="admin" class="ep-inline-link">Журнал действий →</a>
+                    </div>
 
-                @if (_recentVacancies.Count == 0)
-                {
-                    <div class="ep-empty-row">Вакансий пока нет. Создайте первую в разделе «Отклики».</div>
-                }
-                else
-                {
-                    <div class="ep-list">
-                        @foreach (var vac in _recentVacancies)
-                        {
-                            <a href="@($"workspace?vacId={vac.Id}")" class="ep-list-row">
-                                <div class="ep-row-left">
-                                    <div class="ep-row-title">@vac.Title</div>
-                                    <div class="ep-row-sub">
-                                        @(string.IsNullOrEmpty(vac.CityName) ? "Удалённо / Любой город" : vac.CityName)
-                                        · @vac.VacancyStatusName
+                    @if (_recentLogs.Count == 0)
+                    {
+                        <div class="ep-empty-row">Событий пока нет.</div>
+                    }
+                    else
+                    {
+                        <div class="ep-list">
+                            @foreach (var log in _recentLogs)
+                            {
+                                <div class="ep-list-row">
+                                    <div class="ep-row-left">
+                                        <div class="ep-row-title">@log.Action</div>
+                                        <div class="ep-row-sub">
+                                            @(log.UserName ?? "Система")
+                                            @(!string.IsNullOrWhiteSpace(log.Details) ? $" · {log.Details}" : "")
+                                        </div>
+                                    </div>
+                                    <div class="ep-row-right">
+                                        <span class="ep-row-date">@log.CreatedAt.ToLocalTime().ToString("dd.MM HH:mm")</span>
                                     </div>
                                 </div>
-                                <div class="ep-row-right">
-                                    <span class="ep-row-count">@vac.ApplicationsCount откл.</span>
-                                    <span class="ep-row-date">@vac.CreatedAt.ToLocalTime().ToString("dd.MM")</span>
-                                </div>
-                            </a>
-                        }
-                    </div>
-                }
-            </section>
+                            }
+                        </div>
+                    }
+                </section>
 
-            <!-- Right: Integrations & System Status -->
-            <aside class="ep-col-side">
-                <div class="ep-section-head">
-                    <h2 class="ep-section-title">Подключения и контур</h2>
-                </div>
+                <!-- Right: System & Dictionaries Summary for Admin -->
+                <aside class="ep-col-side">
+                    <div class="ep-section-head">
+                        <h2 class="ep-section-title">Состояние системы</h2>
+                    </div>
 
-                <div class="ep-kv-list">
-                    <div class="ep-kv-row">
-                        <span class="ep-kv-key">Интеграция hh.ru</span>
-                        <span class="ep-kv-val">
-                            <span class="ep-indicator @(_hasHhToken ? "on" : "off")"></span>
-                            @(_hasHhToken ? "Токен активен" : "Не подключён")
-                        </span>
+                    <div class="ep-kv-list">
+                        <div class="ep-kv-row">
+                            <span class="ep-kv-key">Справочники</span>
+                            <span class="ep-kv-val">@_citiesCount гор. · @_positionsCount должн.</span>
+                        </div>
+                        <div class="ep-kv-row">
+                            <span class="ep-kv-key">Очередь обработки</span>
+                            <span class="ep-kv-val">
+                                <span class="ep-indicator on"></span>
+                                @((_queueStats?.InQueueCount ?? 0) > 0 ? $"{_queueStats!.InQueueCount} в работе" : "Свободна")
+                            </span>
+                        </div>
+                        <div class="ep-kv-row">
+                            <span class="ep-kv-key">Ошибки (10 мин)</span>
+                            <span class="ep-kv-val">
+                                <span class="ep-indicator @((_queueStats?.RecentErrorsCount10Min ?? 0) > 0 ? "err" : "on")"></span>
+                                @(_queueStats?.RecentErrorsCount10Min ?? 0)
+                            </span>
+                        </div>
+                        <div class="ep-kv-row">
+                            <span class="ep-kv-key">Уровень доступа</span>
+                            <span class="ep-kv-val">@_profile.RoleName</span>
+                        </div>
                     </div>
-                    <div class="ep-kv-row">
-                        <span class="ep-kv-key">Очередь обработки</span>
-                        <span class="ep-kv-val">
-                            <span class="ep-indicator on"></span>
-                            @((_queueStats?.InQueueCount ?? 0) > 0 ? $"{_queueStats!.InQueueCount} в работе" : "Свободна")
-                        </span>
+                </aside>
+            }
+            else
+            {
+                <!-- Left: Recent Vacancies Table for HR -->
+                <section class="ep-col-main">
+                    <div class="ep-section-head">
+                        <h2 class="ep-section-title">Активные вакансии</h2>
+                        <a href="workspace" class="ep-inline-link">Все вакансии →</a>
                     </div>
-                    <div class="ep-kv-row">
-                        <span class="ep-kv-key">Ошибки (10 мин)</span>
-                        <span class="ep-kv-val">
-                            <span class="ep-indicator @((_queueStats?.RecentErrorsCount10Min ?? 0) > 0 ? "err" : "on")"></span>
-                            @(_queueStats?.RecentErrorsCount10Min ?? 0)
-                        </span>
+
+                    @if (_recentVacancies.Count == 0)
+                    {
+                        <div class="ep-empty-row">Вакансий пока нет. Создайте первую в разделе «Отклики».</div>
+                    }
+                    else
+                    {
+                        <div class="ep-list">
+                            @foreach (var vac in _recentVacancies)
+                            {
+                                <a href="@($"workspace?vacId={vac.Id}")" class="ep-list-row">
+                                    <div class="ep-row-left">
+                                        <div class="ep-row-title">@vac.Title</div>
+                                        <div class="ep-row-sub">
+                                            @(string.IsNullOrEmpty(vac.CityName) ? "Удалённо / Любой город" : vac.CityName)
+                                            · @vac.VacancyStatusName
+                                        </div>
+                                    </div>
+                                    <div class="ep-row-right">
+                                        <span class="ep-row-count">@vac.ApplicationsCount откл.</span>
+                                        <span class="ep-row-date">@vac.CreatedAt.ToLocalTime().ToString("dd.MM")</span>
+                                    </div>
+                                </a>
+                            }
+                        </div>
+                    }
+                </section>
+
+                <!-- Right: Integrations & System Status for HR -->
+                <aside class="ep-col-side">
+                    <div class="ep-section-head">
+                        <h2 class="ep-section-title">Подключения и контур</h2>
                     </div>
-                    <div class="ep-kv-row">
-                        <span class="ep-kv-key">Уровень доступа</span>
-                        <span class="ep-kv-val">@_profile.RoleName</span>
+
+                    <div class="ep-kv-list">
+                        <div class="ep-kv-row">
+                            <span class="ep-kv-key">Интеграция hh.ru</span>
+                            <span class="ep-kv-val">
+                                <span class="ep-indicator @(_hasHhToken ? "on" : "off")"></span>
+                                @(_hasHhToken ? "Токен активен" : "Не подключён")
+                            </span>
+                        </div>
+                        <div class="ep-kv-row">
+                            <span class="ep-kv-key">Очередь обработки</span>
+                            <span class="ep-kv-val">
+                                <span class="ep-indicator on"></span>
+                                @((_queueStats?.InQueueCount ?? 0) > 0 ? $"{_queueStats!.InQueueCount} в работе" : "Свободна")
+                            </span>
+                        </div>
+                        <div class="ep-kv-row">
+                            <span class="ep-kv-key">Ошибки (10 мин)</span>
+                            <span class="ep-kv-val">
+                                <span class="ep-indicator @((_queueStats?.RecentErrorsCount10Min ?? 0) > 0 ? "err" : "on")"></span>
+                                @(_queueStats?.RecentErrorsCount10Min ?? 0)
+                            </span>
+                        </div>
+                        <div class="ep-kv-row">
+                            <span class="ep-kv-key">Уровень доступа</span>
+                            <span class="ep-kv-val">@_profile.RoleName</span>
+                        </div>
                     </div>
-                </div>
-            </aside>
+                </aside>
+            }
         </div>
         </div>
     }

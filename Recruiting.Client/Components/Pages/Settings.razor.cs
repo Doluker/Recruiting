@@ -1,5 +1,6 @@
 #nullable enable
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
 using MudBlazor;
 using Recruiting.Client.Interfaces;
 using Recruiting.Shared.DTOs;
@@ -9,11 +10,13 @@ namespace Recruiting.Client.Components.Pages;
 public partial class Settings
 {
     [Inject] private IUserSettingsServiceClient SettingsClient { get; set; } = default!;
-    [Inject] private IResumeServiceClient ResumeClient { get; set; } = default!;
     [Inject] private IAuthServiceClient AuthClient { get; set; } = default!;
     [Inject] private IHhServiceClient HhClient { get; set; } = default!;
     [Inject] private NavigationManager Navigation { get; set; } = default!;
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
+    [Inject] private AuthenticationStateProvider AuthStateProvider { get; set; } = default!;
+
+    private bool _isAdmin;
 
     private bool _isLoading = true;
     private bool _isSaving = false;
@@ -23,7 +26,6 @@ public partial class Settings
     private bool _isChangingPassword = false;
 
     private UserSettingsDTO? _settings;
-    private ResumeQueueStatsDTO? _queueStats;
     private HhStatusDTO? _hhStatus;
 
     private string _oldPassword = string.Empty;
@@ -32,7 +34,17 @@ public partial class Settings
 
     protected override async Task OnInitializedAsync()
     {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        _isAdmin = authState.User.IsInRole("Admin");
+
+        if (_isAdmin)
+        {
+            _isLoading = false;
+            return;
+        }
+
         await LoadAllAsync();
+
         var uri = Navigation.ToAbsoluteUri(Navigation.Uri);
         if (uri.Query.Contains("hh=connected", StringComparison.OrdinalIgnoreCase))
         {
@@ -50,12 +62,7 @@ public partial class Settings
         _isLoading = true;
         try
         {
-            var settingsTask = SettingsClient.GetSettingsAsync();
-            var statsTask = ResumeClient.GetQueueStatsAsync();
-            await Task.WhenAll(settingsTask, statsTask);
-
-            _settings = settingsTask.Result;
-            _queueStats = statsTask.Result;
+            _settings = await SettingsClient.GetSettingsAsync();
         }
         catch (Exception ex)
         {

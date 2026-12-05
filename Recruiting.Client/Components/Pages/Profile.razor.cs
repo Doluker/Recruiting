@@ -11,34 +11,70 @@ public partial class Profile
 {
     [Inject] private IAuthServiceClient AuthClient { get; set; } = default!;
     [Inject] private IVacancyServiceClient VacancyClient { get; set; } = default!;
+    [Inject] private ICandidateServiceClient CandidateClient { get; set; } = default!;
     [Inject] private IResumeServiceClient ResumeClient { get; set; } = default!;
     [Inject] private IUserSettingsServiceClient SettingsClient { get; set; } = default!;
+    [Inject] private IDictionaryServiceClient DictionaryClient { get; set; } = default!;
+    [Inject] private IActivityLogServiceClient ActivityLogClient { get; set; } = default!;
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
 
     private bool _isLoading = true;
     private UserProfileDTO? _profile;
     private ResumeQueueStatsDTO? _queueStats;
     private List<VacancyDTO> _recentVacancies = new();
+    private List<ActivityLogDTO> _recentLogs = new();
     private int _vacanciesCount;
+    private int _candidatesCount;
+    private int _usersCount;
+    private int _skillsCount;
+    private int _citiesCount;
+    private int _positionsCount;
     private bool _hasHhToken;
     private long _avatarVersion = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+
+    private bool IsAdmin => string.Equals(_profile?.RoleName, "Admin", StringComparison.OrdinalIgnoreCase);
 
     protected override async Task OnInitializedAsync()
     {
         try
         {
-            var profileTask = AuthClient.GetProfileAsync();
-            var vacanciesTask = VacancyClient.GetVacanciesAsync(new VacancyFilter { PageSize = 5 });
-            var statsTask = ResumeClient.GetQueueStatsAsync();
-            var settingsTask = SettingsClient.GetSettingsAsync();
+            _profile = await AuthClient.GetProfileAsync();
+            if (_profile == null)
+                return;
 
-            await Task.WhenAll(profileTask, vacanciesTask, statsTask, settingsTask);
+            if (IsAdmin)
+            {
+                var vacTask = VacancyClient.GetVacanciesAsync(new VacancyFilter { PageSize = 1 });
+                var candTask = CandidateClient.GetCandidatesAsync(new CandidateFilter { PageSize = 1 });
+                var statsTask = ResumeClient.GetQueueStatsAsync();
+                var dictTask = DictionaryClient.GetBootstrapAsync();
+                var usersTask = AuthClient.GetAllUsersAsync();
+                var logsTask = ActivityLogClient.GetLogsAsync(1, 6);
 
-            _profile = profileTask.Result;
-            _vacanciesCount = vacanciesTask.Result?.Total ?? 0;
-            _recentVacancies = vacanciesTask.Result?.Items ?? new List<VacancyDTO>();
-            _queueStats = statsTask.Result;
-            _hasHhToken = settingsTask.Result?.HasHhToken ?? false;
+                await Task.WhenAll(vacTask, candTask, statsTask, dictTask, usersTask, logsTask);
+
+                _vacanciesCount = vacTask.Result?.Total ?? 0;
+                _candidatesCount = candTask.Result?.Total ?? 0;
+                _queueStats = statsTask.Result;
+                _skillsCount = dictTask.Result?.Skills?.Count ?? 0;
+                _citiesCount = dictTask.Result?.Cities?.Count ?? 0;
+                _positionsCount = dictTask.Result?.Positions?.Count ?? 0;
+                _usersCount = usersTask.Result?.Count ?? 0;
+                _recentLogs = logsTask.Result?.Items ?? new List<ActivityLogDTO>();
+            }
+            else
+            {
+                var vacanciesTask = VacancyClient.GetVacanciesAsync(new VacancyFilter { PageSize = 5 });
+                var statsTask = ResumeClient.GetQueueStatsAsync();
+                var settingsTask = SettingsClient.GetSettingsAsync();
+
+                await Task.WhenAll(vacanciesTask, statsTask, settingsTask);
+
+                _vacanciesCount = vacanciesTask.Result?.Total ?? 0;
+                _recentVacancies = vacanciesTask.Result?.Items ?? new List<VacancyDTO>();
+                _queueStats = statsTask.Result;
+                _hasHhToken = settingsTask.Result?.HasHhToken ?? false;
+            }
         }
         catch (Exception ex)
         {

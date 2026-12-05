@@ -7,5 +7,6 @@
   </Folder>
   <Project Path="Recruiting.Client/Recruiting.Client.csproj" />
   <Project Path="Recruiting.Shared/Recruiting.Shared.csproj" />
+  <Project Path="Recruiting.Tests/Recruiting.Tests.csproj" Id="dd7fef79-1ec8-4cc3-81ab-2e5ef1f32ecb" />
   <Project Path="Recruiting/Recruiting.csproj" />
 </Solution>

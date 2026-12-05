@@ -129,7 +129,8 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     });
 builder.Services.AddAuthorization();
 
-builder.Services.AddEndpointsApiExplorer();
+var swaggerEnabled = builder.Configuration.GetValue<bool>("Swagger:Enabled");
+if (swaggerEnabled) { builder.Services.AddEndpointsApiExplorer(); }
 builder.Services.AddSwaggerGen(options =>
 {
     options.SwaggerDoc("v1", new Microsoft.OpenApi.OpenApiInfo
@@ -146,12 +147,12 @@ var app = builder.Build();
 if (app.Environment.IsDevelopment())
 {
     app.UseWebAssemblyDebugging();
-    app.UseSwagger();
-    app.UseSwaggerUI(c =>
+    if (swaggerEnabled) { app.UseSwagger(); }
+    if (swaggerEnabled) { app.UseSwaggerUI(c =>
     {
         c.SwaggerEndpoint("/swagger/v1/swagger.json", "Recruiting API v1");
         c.RoutePrefix = "swagger";
-    });
+    }); }
 }
 else
 {
