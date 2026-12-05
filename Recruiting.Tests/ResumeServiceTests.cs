@@ -72,16 +72,33 @@ public class ResumeServiceTests
     }
 
     [Fact]
-    public async Task UploadResumeAsync_NonPdfFile_ThrowsArgumentException()
+    public async Task UploadResumeAsync_DocxFile_SavesWithDocxContentType()
     {
         await using var db = CreateInMemoryDb();
-        var service = CreateService(db);
+        var storageMock = new Mock<IStorageService>();
+        var rabbitMock = new Mock<IRabbitMqPublisher>();
+        var service = CreateService(db, userId: 1, storageMock: storageMock, rabbitMock: rabbitMock);
+
         var docxFile = CreateFormFile(
             "resume.docx",
             "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
             "fake docx content");
 
-        await Assert.ThrowsAsync<ArgumentException>(() => service.UploadResumeAsync(docxFile, null));
+        var result = await service.UploadResumeAsync(docxFile, null);
+
+        Assert.False(result.IsDuplicate);
+        var saved = await db.ResumeFiles.FirstAsync(r => r.Id == result.ResumeFileId);
+        Assert.Equal((int)ResumeContentTypeEnum.Docx, saved.ContentTypeId);
+    }
+
+    [Fact]
+    public async Task UploadResumeAsync_UnsupportedFile_ThrowsArgumentException()
+    {
+        await using var db = CreateInMemoryDb();
+        var service = CreateService(db);
+        var txtFile = CreateFormFile("resume.txt", "text/plain", "plain text");
+
+        await Assert.ThrowsAsync<ArgumentException>(() => service.UploadResumeAsync(txtFile, null));
     }
 
     [Fact]

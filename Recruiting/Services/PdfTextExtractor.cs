@@ -1,4 +1,6 @@
 using System.Text;
+using DocumentFormat.OpenXml.Packaging;
+using DocumentFormat.OpenXml.Wordprocessing;
 using Recruiting.Interfaces;
 using UglyToad.PdfPig;
 
@@ -45,6 +47,55 @@ namespace Recruiting.Services
                 }
 
                 sb.AppendLine();
+            }
+
+            return Task.FromResult(sb.ToString().Trim());
+        }
+
+        public Task<string> ExtractDocxTextAsync(Stream docxStream, CancellationToken ct = default)
+        {
+            ArgumentNullException.ThrowIfNull(docxStream);
+            ct.ThrowIfCancellationRequested();
+
+            if (docxStream.CanSeek && docxStream.Position != 0)
+            {
+                docxStream.Position = 0;
+            }
+
+            using var wordDoc = WordprocessingDocument.Open(docxStream, false);
+            var body = wordDoc.MainDocumentPart?.Document?.Body;
+            if (body is null)
+            {
+                return Task.FromResult(string.Empty);
+            }
+
+            var sb = new StringBuilder();
+            foreach (var element in body.Elements())
+            {
+                ct.ThrowIfCancellationRequested();
+
+                if (element is Paragraph paragraph)
+                {
+                    var line = paragraph.InnerText.Trim();
+                    if (!string.IsNullOrWhiteSpace(line))
+                    {
+                        sb.AppendLine(line);
+                    }
+                }
+                else if (element is Table table)
+                {
+                    foreach (var row in table.Elements<TableRow>())
+                    {
+                        var cells = row.Elements<TableCell>()
+                            .Select(c => c.InnerText.Trim())
+                            .Where(t => !string.IsNullOrWhiteSpace(t));
+                        var rowText = string.Join(" | ", cells);
+                        if (!string.IsNullOrWhiteSpace(rowText))
+                        {
+                            sb.AppendLine(rowText);
+                        }
+                    }
+                }
             }
 
             return Task.FromResult(sb.ToString().Trim());

@@ -144,17 +144,19 @@ namespace Recruiting.Background
             {
                 _logger.LogInformation("Обработка резюме #{ResumeFileId} (попытка {Attempt})...", job.ResumeFileId, job.Attempts);
 
-                if (job.ResumeFile.ContentTypeId != (int)ResumeContentTypeEnum.Pdf)
+                if (job.ResumeFile.ContentTypeId is not ((int)ResumeContentTypeEnum.Pdf or (int)ResumeContentTypeEnum.Docx))
                 {
                     job.ParseJobStatusId = (int)ParseJobStatusEnum.NeedsManualReview;
-                    job.Error = "Автоматический парсинг поддерживается только для PDF-файлов.";
+                    job.Error = "Автоматический парсинг поддерживается только для PDF и DOCX-файлов.";
                     job.FinishedAt = DateTime.UtcNow;
                     await db.SaveChangesAsync(ct);
                     return true;
                 }
 
                 await using var pdfStream = await storage.DownloadAsync(job.ResumeFile.ObjectKey, ct);
-                var text = await extractor.ExtractTextAsync(pdfStream, ct);
+                var text = job.ResumeFile.ContentTypeId == (int)ResumeContentTypeEnum.Docx
+                    ? await extractor.ExtractDocxTextAsync(pdfStream, ct)
+                    : await extractor.ExtractTextAsync(pdfStream, ct);
 
                 if (string.IsNullOrWhiteSpace(text))
                 {

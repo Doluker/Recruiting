@@ -11,7 +11,7 @@
                 <MudIcon Icon="@Icons.Material.Outlined.CloudUpload" Size="Size.Small" />
             </div>
             <div>
-                <div class="rf-upload-title">Загрузка резюме (PDF)</div>
+                <div class="rf-upload-title">Загрузка резюме (PDF / DOCX)</div>
                 <div class="rf-upload-subtitle">Обезличивание данных и автоматический разбор профиля</div>
             </div>
         </div>
@@ -24,15 +24,15 @@
                  @ondragenter="OnDragEnter"
                  @ondragleave="OnDragLeave"
                  @ondrop="OnDragLeave">
-                <InputFile OnChange="OnInputFileChanged" accept=".pdf,application/pdf" class="rf-dropzone-input" />
+                <InputFile OnChange="OnInputFileChanged" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="rf-dropzone-input" />
                 <div class="rf-dropzone-icon">
                     <MudIcon Icon="@Icons.Material.Outlined.PictureAsPdf" Size="Size.Medium" />
                 </div>
                 <div class="rf-dropzone-title">
-                    Перетащите PDF-файл сюда или нажмите для выбора
+                    Перетащите PDF или DOCX-файл сюда или нажмите для выбора
                 </div>
                 <div class="rf-dropzone-hint">
-                    Поддерживается формат PDF • до 10 МБ
+                    Поддерживаются форматы PDF и DOCX • до 10 МБ
                 </div>
             </div>
 

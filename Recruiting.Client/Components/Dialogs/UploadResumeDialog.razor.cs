@@ -30,10 +30,14 @@ namespace Recruiting.Client.Components.Dialogs
             var file = e.File;
             if (file == null) return;
 
-            if (!file.Name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) &&
-                !string.Equals(file.ContentType, "application/pdf", StringComparison.OrdinalIgnoreCase))
+            var isPdf = file.Name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(file.ContentType, "application/pdf", StringComparison.OrdinalIgnoreCase);
+            var isDocx = file.Name.EndsWith(".docx", StringComparison.OrdinalIgnoreCase) ||
+                         string.Equals(file.ContentType, "application/vnd.openxmlformats-officedocument.wordprocessingml.document", StringComparison.OrdinalIgnoreCase);
+
+            if (!isPdf && !isDocx)
             {
-                Snackbar.Add("Пожалуйста, выберите файл в формате PDF", Severity.Warning);
+                Snackbar.Add("Пожалуйста, выберите файл в формате PDF или DOCX", Severity.Warning);
                 return;
             }
 

@@ -23,7 +23,10 @@ namespace Recruiting.Client.Services
                 using var content = new MultipartFormDataContent();
 
                 var fileContent = new StreamContent(file.OpenReadStream(maxAllowedSize: MaxFileSizeBytes));
-                var mediaType = string.IsNullOrWhiteSpace(file.ContentType) ? "application/pdf" : file.ContentType;
+                var fallbackMime = file.Name.EndsWith(".docx", StringComparison.OrdinalIgnoreCase)
+                    ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                    : "application/pdf";
+                var mediaType = string.IsNullOrWhiteSpace(file.ContentType) ? fallbackMime : file.ContentType;
                 fileContent.Headers.ContentType = new MediaTypeHeaderValue(mediaType);
                 content.Add(fileContent, "file", file.Name);
 

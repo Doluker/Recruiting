@@ -32,7 +32,7 @@ public class ResumeService : IResumeService
 
         var ownerId = _currentUser.UserId ?? throw new UnauthorizedAccessException("Пользователь не авторизован");
 
-        var contentType = ResolvePdfContentType(file);
+        var (contentType, contentTypeId) = ResolveResumeContentType(file);
 
         if (vacancyId.HasValue)
         {
@@ -92,7 +92,7 @@ public class ResumeService : IResumeService
         {
             OwnerId = ownerId,
             OriginalFileName = file.FileName,
-            ContentTypeId = (int)ResumeContentTypeEnum.Pdf,
+            ContentTypeId = (int)contentTypeId,
             FileHash = hash,
             FileSize = file.Length,
             ObjectKey = objectKey,
@@ -268,17 +268,22 @@ public class ResumeService : IResumeService
         return new ResumeQueueStatsDTO(total, inQueue, completed, recentErrors);
     }
 
-    private static string ResolvePdfContentType(IFormFile file)
+    private static (string MimeType, ResumeContentTypeEnum ContentTypeId) ResolveResumeContentType(IFormFile file)
     {
+        const string pdfMime = "application/pdf";
+        const string docxMime = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+
         var rawType = file.ContentType?.Trim().ToLowerInvariant();
-        var isPdfMime = rawType == "application/pdf";
         var isGenericMime = string.IsNullOrEmpty(rawType) || rawType == "application/octet-stream";
-        var hasPdfExtension = Path.GetExtension(file.FileName).Equals(".pdf", StringComparison.OrdinalIgnoreCase);
+        var ext = Path.GetExtension(file.FileName);
 
-        if (isPdfMime || (isGenericMime && hasPdfExtension))
-            return "application/pdf";
+        if (rawType == pdfMime || (isGenericMime && ext.Equals(".pdf", StringComparison.OrdinalIgnoreCase)))
+            return (pdfMime, ResumeContentTypeEnum.Pdf);
 
-        throw new ArgumentException("Поддерживаются только файлы в формате PDF");
+        if (rawType == docxMime || (isGenericMime && ext.Equals(".docx", StringComparison.OrdinalIgnoreCase)))
+            return (docxMime, ResumeContentTypeEnum.Docx);
+
+        throw new ArgumentException("Поддерживаются только файлы в формате PDF или DOCX");
     }
 
     private async Task TryDeleteFromStorageAsync(string objectKey)
