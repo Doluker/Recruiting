@@ -1,5 +1,6 @@
 import re
 
+
 class RegexCleaner:
     # 1. ССЫЛКИ
     URL_REGEX = re.compile(
@@ -15,7 +16,6 @@ class RegexCleaner:
 
     # 3. ИНН С КОНТЕКСТОМ (до телефонов)
     INN_CONTEXT_REGEX = re.compile(r'(?i)(?:инн[\s:№]*)\b(\d{10}|\d{12})\b')
-    INN_STRICT_REGEX = re.compile(r'(?<!\d)(?:\d{10}|\d{12})(?!\d)')
 
     # 4. ТЕЛЕФОНЫ
     RU_PHONE_REGEX = re.compile(
@@ -51,17 +51,7 @@ class RegexCleaner:
         re.IGNORECASE
     )
     BUILDING_REGEX = re.compile(
-        r'(?:д\.|дом|корп\.|стр\.|кв\.|оф\.|Apt\.|лит\.\s*[А-Яа-яA-Za-z])\s*\d*[а-яА-Яa-zA-Z0-9/\-]*(?:,\s*(?:корп\.|стр\.|кв\.|оф\.|Apt\.)\s*\d+[а-яА-Яa-zA-Z0-9/\-]*)*',
-        re.IGNORECASE
-    )
-
-    # 9. ОРГАНИЗАЦИИ-ЮРЛИЦА
-    LEGAL_ORG_PREFIX = re.compile(
-        r'\b(?:ООО|ПАО|АО|ЗАО|ОАО|ИП|ФГУП|МУП|АНО|ТОО|ОсОО|LLC|GmbH|Inc\.?|Ltd\.?)\s*(?:[«"][^»"\n]+[»"]|[\w\dА-Яа-яЁё -]+(?=[\s,(—-]|$))',
-        re.IGNORECASE
-    )
-    # Суффиксные (исправлено: (?=\s|$|[,;(—-]) вместо \b, чтобы ловить B.V., Inc., Ltd.)
-    LEGAL_ORG_SUFFIX = re.compile(
-        r'\b[A-Za-z0-9А-Яа-яЁё][A-Za-z0-9А-Яа-яЁё -]{1,35}\s+(?:OÜ|GmbH|LLC|AG|BV|B\.V\.|Inc\.?|Ltd\.?)(?=\s|$|[,;(—-])',
+        r'\b(?:(?:д\.|дом|корп\.|стр\.|кв\.|оф\.|Apt\.)\s*\d+[а-яА-Яa-zA-Z0-9/\-]*|лит\.\s*[А-Яа-яA-Za-z0-9]+)'
+        r'(?:,\s*(?:корп\.|стр\.|кв\.|оф\.|Apt\.)\s*\d+[а-яА-Яa-zA-Z0-9/\-]*)*',
         re.IGNORECASE
     )

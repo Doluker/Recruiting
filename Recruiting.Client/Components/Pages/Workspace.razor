@@ -429,7 +429,7 @@
                                                     <span class="rf-exp-period">@exp.StartDate – @FormatEndDate(exp.EndDate)</span>
                                                 </div>
                                                 <div class="rf-exp-company">
-                                                    @exp.CompanyPlaceholder@(!string.IsNullOrEmpty(exp.Location) ? $" · {exp.Location}" : "")
+                                                    @exp.CompanyPlaceholder@(!string.IsNullOrEmpty(exp.Location) ? $" · {FormatLocation(exp.Location)}" : "")
                                                 </div>
                                                 @if (exp.KeyMetrics.Count > 0)
                                                 {
@@ -565,6 +565,18 @@
         return level.Trim().Equals("native", StringComparison.OrdinalIgnoreCase)
             ? "Носитель"
             : level;
+    }
+
+    private static string FormatLocation(string? location)
+    {
+        if (string.IsNullOrWhiteSpace(location)) return string.Empty;
+
+        var result = location.Trim();
+        result = System.Text.RegularExpressions.Regex.Replace(result, @"\b(on-site|onsite|office)\b", "Офис", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        result = System.Text.RegularExpressions.Regex.Replace(result, @"\bremote\b", "Удалённо", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        result = System.Text.RegularExpressions.Regex.Replace(result, @"\bhybrid\b", "Гибрид", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        result = System.Text.RegularExpressions.Regex.Replace(result, @"\brelocation\b", "Релокация", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        return result;
     }
 
     private static string FormatCurrency(string? currency) => currency?.Trim().ToUpperInvariant() switch

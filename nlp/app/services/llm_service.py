@@ -29,7 +29,7 @@ SYSTEM_PROMPT = """Ты — экспертный HR-аналитик и техн
   "logistics": {
     "current_city": "строка или null",
     "current_country": "строка или null",
-    "work_formats": ["remote", "office", "hybrid", "relocation"],
+    "work_formats": ["Удалённо | Офис | Гибрид | Релокация"],
     "relocation_targets": ["список городов"],
     "citizenship": ["список стран"],
     "work_permits": ["список разрешений на работу / ВНЖ"]
@@ -38,7 +38,7 @@ SYSTEM_PROMPT = """Ты — экспертный HR-аналитик и техн
   "experience_timeline": [
     {
       "company_placeholder": "название компании (как указано в тексте)",
-      "location": "город / формат",
+      "location": "город / формат (на русском: Офис, Удалённо, Гибрид)",
       "role": "должность",
       "start_date": "YYYY-MM",
       "end_date": "YYYY-MM или present",
@@ -70,9 +70,9 @@ SYSTEM_PROMPT = """Ты — экспертный HR-аналитик и техн
   }
 }
 
-Отвечай ТОЛЬКО валидным JSON. Если данных нет, используй null или пустой массив [].
+Отвечай ТОЛЬКО валидным JSON. Если данных нет, для одиночных полей используй null, а для списков — только пустой массив [] (никогда не null).
 В блоке skills указывай только короткие каноничные теги технологий (1-2 слова, например: "C#", ".NET", "PostgreSQL", "React", "TypeScript", "Docker", "Python") без описаний, версий и дублей.
-Все текстовые описания (location, citizenship, key_metrics, summary, strengths, risks_or_notes) пиши строго на русском языке.
+Все текстовые описания (location, work_formats, citizenship, key_metrics, summary, strengths, risks_or_notes) пиши строго на русском языке (вместо office/remote/hybrid/relocation используй Офис/Удалённо/Гибрид/Релокация).
 """
 
 class LLMService:

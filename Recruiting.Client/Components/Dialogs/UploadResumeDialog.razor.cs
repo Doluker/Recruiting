@@ -8,11 +8,14 @@ namespace Recruiting.Client.Components.Dialogs
 {
     public partial class UploadResumeDialog : IDisposable
     {
+        private const long MaxFileSizeBytes = 10 * 1024 * 1024;
+
         [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = null!;
         [Parameter] public int? VacancyId { get; set; }
 
         private IBrowserFile? _selectedFile;
         private bool _isUploading;
+        private bool _isRetrying;
         private bool _isDragOver;
         private UploadResumeResponse? _uploadResponse;
         private ResumeFileDTO? _uploadedFileDto;
@@ -34,9 +37,9 @@ namespace Recruiting.Client.Components.Dialogs
                 return;
             }
 
-            if (file.Size > 15 * 1024 * 1024)
+            if (file.Size > MaxFileSizeBytes)
             {
-                Snackbar.Add("Размер файла не должен превышать 15 МБ", Severity.Warning);
+                Snackbar.Add("Размер файла не должен превышать 10 МБ", Severity.Warning);
                 return;
             }
 
@@ -57,14 +60,35 @@ namespace Recruiting.Client.Components.Dialogs
                 return;
             }
 
-            _uploadResponse = resp;
-            if (resp != null)
+            await HandleQueuedResponseAsync(resp);
+        }
+
+        private async Task RetryAsync()
+        {
+            if (_uploadedFileDto == null || _isRetrying) return;
+
+            _isRetrying = true;
+            var (resp, err) = await ResumeClient.RetryParseAsync(_uploadedFileDto.Id);
+            _isRetrying = false;
+
+            if (err != null)
             {
-                await RefreshStatusAsync();
-                if (IsProcessingStatus(_uploadedFileDto?.ParseJobStatusName))
-                {
-                    _ = PollStatusAsync();
-                }
+                Snackbar.Add(err, Severity.Error);
+                return;
+            }
+
+            await HandleQueuedResponseAsync(resp);
+        }
+
+        private async Task HandleQueuedResponseAsync(UploadResumeResponse? resp)
+        {
+            _uploadResponse = resp;
+            if (resp == null) return;
+
+            await RefreshStatusAsync();
+            if (IsProcessingStatus(_uploadedFileDto?.ParseJobStatusName))
+            {
+                _ = PollStatusAsync();
             }
         }
 
@@ -101,6 +125,8 @@ namespace Recruiting.Client.Components.Dialogs
         }
 
         private static bool IsProcessingStatus(string? status) => status is null or "Ожидает" or "В работе";
+
+        private static bool CanRetryStatus(string? status) => status is "Ошибка" or "Требует ручной проверки";
 
         private static string GetStageDescription(string? status) => status switch
         {

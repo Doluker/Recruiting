@@ -42,6 +42,28 @@ public class ResumesController(IResumeService resumeService) : ControllerBase
         }
     }
 
+    [HttpPost("{id:int}/retry")]
+    public async Task<ActionResult<UploadResumeResponse>> Retry(int id, CancellationToken ct)
+    {
+        try
+        {
+            var result = await resumeService.RetryParseAsync(id, ct);
+            return Ok(result);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new ApiError("INVALID_RETRY_STATE", ex.Message));
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new ApiError("RESUME_NOT_FOUND", ex.Message));
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new ApiError("FORBIDDEN", ex.Message));
+        }
+    }
+
     [HttpGet("{id:int}")]
     public async Task<ActionResult<ResumeFileDTO>> GetById(int id, CancellationToken ct)
     {

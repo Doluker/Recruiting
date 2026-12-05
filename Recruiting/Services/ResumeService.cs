@@ -59,13 +59,18 @@ public class ResumeService : IResumeService
 
         // 2. Проверяем дубликат у текущего рекрутера
         var existing = await _db.ResumeFiles
-            .AsNoTracking()
             .Include(r => r.ParseJob)
                 .ThenInclude(pj => pj!.ParseJobStatus)
             .FirstOrDefaultAsync(r => r.OwnerId == ownerId && r.FileHash == hash, ct);
 
         if (existing is not null)
         {
+            if (existing.ParseJob is not null &&
+                existing.ParseJob.ParseJobStatusId is (int)ParseJobStatusEnum.Failed or (int)ParseJobStatusEnum.NeedsManualReview)
+            {
+                return await RequeueParseJobAsync(existing.ParseJob, vacancyId, ownerId, existing.OriginalFileName, ct);
+            }
+
             return new UploadResumeResponse(
                 ResumeFileId: existing.Id,
                 IsDuplicate: true,
@@ -115,6 +120,68 @@ public class ResumeService : IResumeService
             throw;
         }
 
+        await PublishOrFailAsync(parseJob, ct);
+
+        await _activityLog.LogAsync("Загрузка резюме", "ResumeFile", resumeFile.Id, resumeFile.OriginalFileName, ownerId, ct);
+
+        return new UploadResumeResponse(
+            ResumeFileId: resumeFile.Id,
+            IsDuplicate: false,
+            ParseJobId: parseJob.Id,
+            ParseJobStatus: "Ожидает",
+            Message: "Файл успешно загружен и поставлен в очередь на обработку."
+        );
+    }
+
+    public async Task<UploadResumeResponse> RetryParseAsync(int resumeFileId, CancellationToken ct = default)
+    {
+        var userId = _currentUser.UserId ?? throw new UnauthorizedAccessException("Пользователь не авторизован");
+
+        var resumeFile = await _db.ResumeFiles
+            .Include(r => r.ParseJob)
+            .FirstOrDefaultAsync(r => r.Id == resumeFileId && (_currentUser.IsAdmin || r.OwnerId == userId), ct);
+
+        if (resumeFile is null || resumeFile.ParseJob is null)
+            throw new KeyNotFoundException("Файл резюме или задача разбора не найдены");
+
+        if (resumeFile.ParseJob.ParseJobStatusId is not ((int)ParseJobStatusEnum.Failed or (int)ParseJobStatusEnum.NeedsManualReview))
+            throw new ArgumentException("Повторный запуск доступен только для задач со статусом ошибки или ручной проверки");
+
+        return await RequeueParseJobAsync(resumeFile.ParseJob, vacancyId: null, userId, resumeFile.OriginalFileName, ct);
+    }
+
+    private async Task<UploadResumeResponse> RequeueParseJobAsync(
+        ParseJob parseJob,
+        int? vacancyId,
+        int userId,
+        string fileName,
+        CancellationToken ct)
+    {
+        if (vacancyId.HasValue)
+            parseJob.VacancyId = vacancyId.Value;
+
+        parseJob.ParseJobStatusId = (int)ParseJobStatusEnum.Pending;
+        parseJob.Attempts = 0;
+        parseJob.Error = null;
+        parseJob.StartedAt = null;
+        parseJob.FinishedAt = null;
+        parseJob.CreatedAt = DateTime.UtcNow;
+
+        await _db.SaveChangesAsync(ct);
+        await PublishOrFailAsync(parseJob, ct);
+        await _activityLog.LogAsync("Повторный разбор резюме", "ResumeFile", parseJob.ResumeFileId, fileName, userId, ct);
+
+        return new UploadResumeResponse(
+            ResumeFileId: parseJob.ResumeFileId,
+            IsDuplicate: false,
+            ParseJobId: parseJob.Id,
+            ParseJobStatus: "Ожидает",
+            Message: "Резюме повторно отправлено в очередь на обработку."
+        );
+    }
+
+    private async Task PublishOrFailAsync(ParseJob parseJob, CancellationToken ct)
+    {
         try
         {
             await _rabbitMq.PublishParseJobAsync(parseJob.Id, ct);
@@ -127,16 +194,6 @@ public class ResumeService : IResumeService
             await _db.SaveChangesAsync(CancellationToken.None);
             throw;
         }
-
-        await _activityLog.LogAsync("Загрузка резюме", "ResumeFile", resumeFile.Id, resumeFile.OriginalFileName, ownerId, ct);
-
-        return new UploadResumeResponse(
-            ResumeFileId: resumeFile.Id,
-            IsDuplicate: false,
-            ParseJobId: parseJob.Id,
-            ParseJobStatus: "Ожидает",
-            Message: "Файл успешно загружен и поставлен в очередь на обработку."
-        );
     }
 
     public async Task<ResumeFileDTO?> GetByIdAsync(int id, CancellationToken ct = default)

@@ -32,7 +32,7 @@
                     Перетащите PDF-файл сюда или нажмите для выбора
                 </div>
                 <div class="rf-dropzone-hint">
-                    Поддерживается формат PDF • до 15 МБ
+                    Поддерживается формат PDF • до 10 МБ
                 </div>
             </div>
 
@@ -118,6 +118,15 @@
         }
         else
         {
+            @if (CanRetryStatus(_uploadedFileDto.ParseJobStatusName))
+            {
+                <MudButton Color="Color.Warning"
+                           Variant="Variant.Outlined"
+                           Disabled="@_isRetrying"
+                           OnClick="RetryAsync">
+                    @(_isRetrying ? "Отправка..." : "Повторить")
+                </MudButton>
+            }
             <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="CloseDialog">
                 @(IsProcessingStatus(_uploadedFileDto.ParseJobStatusName) ? "Скрыть" : "Готово")
             </MudButton>

@@ -36,7 +36,7 @@ class AnonymizeRequest(BaseModel):
     text: str = Field(..., min_length=1, description="Сырой текст резюме из PDF")
 
 class AnonymizeResponse(BaseModel):
-    anonymized_text: str = Field(..., description="Обезличенный текст с нумерацией [ОРГАНИЗАЦИЯ_N]")
+    anonymized_text: str = Field(..., description="Обезличенный текст резюме")
     entities: PiiVault = Field(..., description="Хранилище персональных данных")
 
 class HealthResponse(BaseModel):
