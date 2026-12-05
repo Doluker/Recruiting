@@ -7,15 +7,12 @@ using Amazon.Runtime;
 using Amazon.S3;
 using MudBlazor.Services;
 using Recruiting.Background;
-using Recruiting.Client.Interfaces;
-using Recruiting.Client.Services;
 using Recruiting.Components;
 using Recruiting.Interfaces;
 using Recruiting.Models;
 using Recruiting.Options;
 using Recruiting.Seeders;
 using Recruiting.Services;
-using System.Net;
 
 // Поиск .env вверх по дереву папок
 Env.TraversePath().Load();
@@ -48,9 +45,10 @@ builder.Services.Configure<StorageOptions>(builder.Configuration.GetSection(Stor
 builder.Services.AddSingleton<IAmazonS3>(sp =>
 {
     var options = builder.Configuration.GetSection(StorageOptions.SectionName).Get<StorageOptions>() ?? new();
+    var serviceUrl = string.IsNullOrWhiteSpace(options.ServiceUrl) ? "http://localhost:3900" : options.ServiceUrl;
     var config = new AmazonS3Config
     {
-        ServiceURL = options.ServiceUrl,
+        ServiceURL = serviceUrl,
         ForcePathStyle = true,
         AuthenticationRegion = options.Region
     };
@@ -89,7 +87,8 @@ builder.Services.Configure<HhOptions>(builder.Configuration.GetSection(HhOptions
 builder.Services.AddHttpClient<INlpService, NlpService>((sp, client) =>
 {
     var options = builder.Configuration.GetSection(NlpOptions.SectionName).Get<NlpOptions>() ?? new();
-    client.BaseAddress = new Uri(options.BaseUrl);
+    var baseUrl = string.IsNullOrWhiteSpace(options.BaseUrl) ? "http://localhost:8000" : options.BaseUrl;
+    client.BaseAddress = new Uri(baseUrl);
     client.Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds);
 });
 
@@ -129,16 +128,20 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     });
 builder.Services.AddAuthorization();
 
-builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen(options =>
+var swaggerEnabled = builder.Configuration.GetValue<bool>("Swagger:Enabled");
+if (swaggerEnabled)
 {
-    options.SwaggerDoc("v1", new Microsoft.OpenApi.OpenApiInfo
+    builder.Services.AddEndpointsApiExplorer();
+    builder.Services.AddSwaggerGen(options =>
     {
-        Title = "Recruiting API",
-        Version = "v1",
-        Description = "API системы автоматизации рекрутинга"
+        options.SwaggerDoc("v1", new Microsoft.OpenApi.OpenApiInfo
+        {
+            Title = "Recruiting API",
+            Version = "v1",
+            Description = "API системы автоматизации рекрутинга"
+        });
     });
-});
+}
 
 var app = builder.Build();
 
@@ -146,12 +149,12 @@ var app = builder.Build();
 if (app.Environment.IsDevelopment())
 {
     app.UseWebAssemblyDebugging();
-    app.UseSwagger();
-    app.UseSwaggerUI(c =>
+    if (swaggerEnabled) { app.UseSwagger(); }
+    if (swaggerEnabled) { app.UseSwaggerUI(c =>
     {
         c.SwaggerEndpoint("/swagger/v1/swagger.json", "Recruiting API v1");
         c.RoutePrefix = "swagger";
-    });
+    }); }
 }
 else
 {
@@ -159,7 +162,10 @@ else
     app.UseHsts();
 }
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
-app.UseHttpsRedirection();
+if (!app.Environment.IsDevelopment() && app.Urls.Any(u => u.StartsWith("https://", StringComparison.OrdinalIgnoreCase)))
+{
+    app.UseHttpsRedirection();
+}
 
 app.UseAntiforgery();
 

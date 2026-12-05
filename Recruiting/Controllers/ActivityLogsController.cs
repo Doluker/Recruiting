@@ -11,33 +11,51 @@ namespace Recruiting.Controllers;
 public class ActivityLogsController : ControllerBase
 {
     private readonly IActivityLogService _activityLogService;
+    private readonly ICandidateService _candidateService;
 
-    public ActivityLogsController(IActivityLogService activityLogService)
+    public ActivityLogsController(
+        IActivityLogService activityLogService,
+        ICandidateService candidateService)
     {
         _activityLogService = activityLogService;
+        _candidateService = candidateService;
     }
 
     [HttpGet]
     [Authorize(Roles = "Admin")]
-    public async Task<ActionResult<PagedResult<ActivityLogDTO>>> GetAll([FromQuery] int page = 1, [FromQuery] int pageSize = 50, CancellationToken ct = default)
+    public async Task<ActionResult<PagedResult<ActivityLogDTO>>> GetAll(
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 50,
+        CancellationToken ct = default)
     {
-        var result = await _activityLogService.GetLogsAsync(new ActivityLogFilter(null, null, null, null, null, page, pageSize), ct);
+        page = Math.Max(1, page);
+        pageSize = Math.Clamp(pageSize, 1, 200);
+
+        var result = await _activityLogService.GetLogsAsync(
+            new ActivityLogFilter(null, null, null, null, null, page, pageSize),
+            ct);
+
         return Ok(result);
     }
 
-    public record LogContactRequest(string Channel, int CandidateId, string? Details = null);
-
     [HttpPost("contact")]
-    public async Task<IActionResult> LogContact([FromBody] LogContactRequest request, CancellationToken ct = default)
+    public async Task<IActionResult> LogContact(
+        [FromBody] LogContactRequest request,
+        CancellationToken ct = default)
     {
-        if (string.IsNullOrWhiteSpace(request.Channel))
-            return BadRequest();
+        var channel = request.Channel?.Trim() ?? string.Empty;
+        if (string.IsNullOrEmpty(channel))
+            return BadRequest(new ApiError("VALIDATION_ERROR", "Укажите канал связи"));
+
+        var candidate = await _candidateService.GetCandidateByIdAsync(request.CandidateId);
+        if (candidate is null)
+            return NotFound(new ApiError("NOT_FOUND", "Кандидат не найден"));
 
         await _activityLogService.LogAsync(
-            $"Связь с кандидатом ({request.Channel.Trim()})",
+            $"Связь с кандидатом ({channel})",
             "Candidate",
             request.CandidateId,
-            request.Details,
+            request.Details?.Trim(),
             ct: ct);
 
         return Ok();

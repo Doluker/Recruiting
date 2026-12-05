@@ -11,39 +11,56 @@
                 <MudIcon Icon="@Icons.Material.Outlined.CloudUpload" Size="Size.Small" />
             </div>
             <div>
-                <div class="rf-upload-title">Загрузка резюме (PDF)</div>
-                <div class="rf-upload-subtitle">Обезличивание данных и автоматический разбор профиля</div>
+                <div class="rf-upload-title">Загрузка резюме (PDF / DOCX)</div>
+                <div class="rf-upload-subtitle">Обезличивание данных и автоматический разбор профилей</div>
             </div>
         </div>
     </TitleContent>
 
     <DialogContent>
-        @if (_uploadedFileDto == null)
+        @if (!_hasUploaded)
         {
             <div class="rf-dropzone @(_isDragOver ? "drag-over" : "")"
                  @ondragenter="OnDragEnter"
                  @ondragleave="OnDragLeave"
                  @ondrop="OnDragLeave">
-                <InputFile OnChange="OnInputFileChanged" accept=".pdf,application/pdf" class="rf-dropzone-input" />
+                <InputFile OnChange="OnInputFileChanged"
+                           multiple
+                           accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                           class="rf-dropzone-input" />
                 <div class="rf-dropzone-icon">
                     <MudIcon Icon="@Icons.Material.Outlined.PictureAsPdf" Size="Size.Medium" />
                 </div>
                 <div class="rf-dropzone-title">
-                    Перетащите PDF-файл сюда или нажмите для выбора
+                    Перетащите PDF или DOCX-файлы сюда или нажмите для выбора
                 </div>
                 <div class="rf-dropzone-hint">
-                    Поддерживается формат PDF • до 15 МБ
+                    Можно выбрать до 20 файлов (PDF, DOCX) • до 10 МБ каждый
                 </div>
             </div>
 
-            @if (_selectedFile != null)
+            @if (_selectedFiles.Count > 0)
             {
-                <div class="rf-file-pill">
-                    <div class="rf-file-pill-info">
-                        <MudIcon Icon="@Icons.Material.Filled.Description" Size="Size.Small" Color="Color.Primary" />
-                        <span class="rf-file-name">@_selectedFile.Name</span>
-                    </div>
-                    <span class="rf-file-size">@FormatFileSize(_selectedFile.Size)</span>
+                <div class="rf-file-list">
+                    @foreach (var file in _selectedFiles)
+                    {
+                        <div class="rf-file-pill">
+                            <div class="rf-file-pill-info">
+                                <MudIcon Icon="@Icons.Material.Filled.Description" Size="Size.Small" Color="Color.Primary" />
+                                <span class="rf-file-name">@file.Name</span>
+                            </div>
+                            <div class="d-flex align-center gap-2 shrink-0">
+                                <span class="rf-file-size">@FormatFileSize(file.Size)</span>
+                                @if (!_isUploading)
+                                {
+                                    <MudIconButton Icon="@Icons.Material.Outlined.Close"
+                                                   Size="Size.Small"
+                                                   OnClick="() => RemoveSelectedFile(file)"
+                                                   title="Убрать файл" />
+                                }
+                            </div>
+                        </div>
+                    }
                 </div>
             }
 
@@ -52,74 +69,107 @@
                 <div class="mt-4">
                     <MudProgressLinear Color="Color.Primary" Indeterminate="true" Rounded="true" Class="my-2" />
                     <MudText Typo="Typo.caption" Align="Align.Center" Class="d-block">
-                        Загрузка файла в хранилище и отправка в обработку...
+                        Загрузка файлов в хранилище (@_uploadedCount из @_selectedFiles.Count)...
                     </MudText>
                 </div>
             }
         }
         else
         {
-            <MudAlert Severity="@(_uploadResponse?.IsDuplicate == true ? Severity.Warning : Severity.Success)"
-                      Dense="true"
-                      Class="mb-3">
-                @_uploadResponse?.Message
-            </MudAlert>
-
-            <div class="rf-status-card">
-                <div class="rf-status-row">
-                    <span class="rf-status-filename">@_uploadedFileDto.OriginalFileName</span>
-                    <MudChip T="string"
-                             Size="Size.Small"
-                             Variant="Variant.Filled"
-                             Color="@GetStatusColor(_uploadedFileDto.ParseJobStatusName)">
-                        @(_uploadedFileDto.ParseJobStatusName ?? "Ожидает")
-                    </MudChip>
-                </div>
-
-                @if (IsProcessingStatus(_uploadedFileDto.ParseJobStatusName))
+            <div class="rf-status-list">
+                @foreach (var item in _items)
                 {
-                    <MudProgressLinear Color="Color.Primary" Indeterminate="true" Rounded="true" Class="mt-3" />
-                    <div class="rf-status-message">
-                        <LoadingSpinner Compact="true" />
-                        <span>@GetStageDescription(_uploadedFileDto.ParseJobStatusName)</span>
-                    </div>
-                }
-                else
-                {
-                    <div class="rf-status-message">
-                        <MudIcon Icon="@GetTerminalIcon(_uploadedFileDto.ParseJobStatusName)"
-                                 Size="Size.Small"
-                                 Color="@GetStatusColor(_uploadedFileDto.ParseJobStatusName)" />
-                        <span>@GetStageDescription(_uploadedFileDto.ParseJobStatusName)</span>
+                    <div class="rf-status-card">
+                        @if (item.UploadError != null)
+                        {
+                            <div class="rf-status-row">
+                                <span class="rf-status-filename">@item.FileName</span>
+                                <MudChip T="string" Size="Size.Small" Variant="Variant.Filled" Color="Color.Error">
+                                    Ошибка загрузки
+                                </MudChip>
+                            </div>
+                            <div class="rf-status-message">
+                                <MudIcon Icon="@Icons.Material.Filled.Error" Size="Size.Small" Color="Color.Error" />
+                                <span>@item.UploadError</span>
+                            </div>
+                        }
+                        else
+                        {
+                            var status = item.FileDto?.ParseJobStatusName ?? item.UploadResponse?.ParseJobStatus ?? "Ожидает";
+                            <div class="rf-status-row">
+                                <span class="rf-status-filename">@(item.FileDto?.OriginalFileName ?? item.FileName)</span>
+                                <MudChip T="string" Size="Size.Small" Variant="Variant.Filled" Color="@GetStatusColor(status)">
+                                    @status
+                                </MudChip>
+                            </div>
+
+                            @if (item.UploadResponse?.IsDuplicate == true)
+                            {
+                                <div class="rf-status-message" style="color: var(--color-accent);">
+                                    <MudIcon Icon="@Icons.Material.Outlined.Info" Size="Size.Small" Color="Color.Warning" />
+                                    <span>@item.UploadResponse.Message</span>
+                                </div>
+                            }
+
+                            @if (IsProcessingStatus(status))
+                            {
+                                <MudProgressLinear Color="Color.Primary" Indeterminate="true" Rounded="true" Class="mt-3" />
+                                <div class="rf-status-message">
+                                    <LoadingSpinner Compact="true" />
+                                    <span>@GetStageDescription(status)</span>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="rf-status-row mt-2">
+                                    <div class="rf-status-message" style="margin-top: 0;">
+                                        <MudIcon Icon="@GetTerminalIcon(status)"
+                                                 Size="Size.Small"
+                                                 Color="@GetStatusColor(status)" />
+                                        <span>@GetStageDescription(status)</span>
+                                    </div>
+                                    @if (CanRetryStatus(status) && item.ResumeFileId.HasValue)
+                                    {
+                                        <MudButton Color="Color.Warning"
+                                                   Variant="Variant.Outlined"
+                                                   Size="Size.Small"
+                                                   Disabled="@item.IsRetrying"
+                                                   OnClick="() => RetryItemAsync(item)">
+                                            @(item.IsRetrying ? "Отправка..." : "Повторить")
+                                        </MudButton>
+                                    }
+                                </div>
+                            }
+                        }
                     </div>
                 }
             </div>
 
-            @if (!string.IsNullOrEmpty(_uploadedFileDto.ExtractedText))
+            @if (_items.Count == 1 && !string.IsNullOrEmpty(_items[0].FileDto?.ExtractedText))
             {
                 <MudText Typo="Typo.subtitle2" Class="mb-2" Style="font-weight: 700;">
                     Обезличенный текст резюме:
                 </MudText>
-                <div class="rf-extracted-box">@_uploadedFileDto.ExtractedText</div>
+                <div class="rf-extracted-box">@_items[0].FileDto!.ExtractedText</div>
             }
         }
     </DialogContent>
 
     <DialogActions>
-        @if (_uploadedFileDto == null)
+        @if (!_hasUploaded)
         {
             <MudButton OnClick="Cancel" Disabled="@_isUploading">Отмена</MudButton>
             <MudButton Color="Color.Primary"
                        Variant="Variant.Filled"
-                       Disabled="@(_selectedFile == null || _isUploading)"
+                       Disabled="@(_selectedFiles.Count == 0 || _isUploading)"
                        OnClick="UploadAsync">
-                Загрузить
+                @(_selectedFiles.Count > 1 ? $"Загрузить ({_selectedFiles.Count})" : "Загрузить")
             </MudButton>
         }
         else
         {
             <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="CloseDialog">
-                @(IsProcessingStatus(_uploadedFileDto.ParseJobStatusName) ? "Скрыть" : "Готово")
+                @(HasProcessingItems ? "Скрыть" : "Готово")
             </MudButton>
         }
     </DialogActions>

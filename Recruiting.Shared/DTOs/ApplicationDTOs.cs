@@ -1,7 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Text;
-
 namespace Recruiting.Shared.DTOs
 {
     public record ApplicationDTO(
@@ -14,18 +10,10 @@ namespace Recruiting.Shared.DTOs
         decimal? SkillsScore,
         decimal? ExperienceScore,
         decimal? EducationScore,
-        string? RejectReason,
         DateTime CreatedAt,
         DateTime UpdatedAt);
 
     public record CreateApplicationRequest(int VacancyId, int CandidateId);
-
-    public record UpdateApplicationRequest(
-        decimal? Score,
-        decimal? SkillsScore,
-        decimal? ExperienceScore,
-        decimal? EducationScore,
-        string? RejectReason);
 
     public record ApplicationFilter(
         int? VacancyId,

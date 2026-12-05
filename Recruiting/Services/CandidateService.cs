@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Recruiting.Interfaces;
 using Recruiting.Models;
@@ -21,20 +22,18 @@ public class CandidateService : ICandidateService
 
     public async Task<PagedResult<CandidateDTO>> GetCandidatesAsync(CandidateFilter filter)
     {
-        var query = _db.Candidates
-            .AsNoTracking()
-            .Include(c => c.City)
-            .Include(c => c.Position)
-            .Include(c => c.Education)
-            .Include(c => c.CandidateSkills).ThenInclude(cs => cs.Skill)
-            .Include(c => c.Applications)
-            .Include(c => c.ResumeFiles)
-            .AsQueryable();
+        var page = Math.Max(1, filter.Page);
+        var pageSize = filter.PageSize < 1 ? 20 : Math.Min(filter.PageSize, 100);
+
+        if (!_currentUser.IsAdmin && !_currentUser.UserId.HasValue)
+            return new PagedResult<CandidateDTO>([], 0, page, pageSize);
+
+        var query = _db.Candidates.AsNoTracking();
 
         // 1. Изоляция: HR видит своих кандидатов (или откликнувшихся на его вакансии)
         if (!_currentUser.IsAdmin)
         {
-            var userId = _currentUser.UserId ?? 0;
+            var userId = _currentUser.UserId!.Value;
             query = query.Where(c => c.OwnerId == userId || c.Applications.Any(a => a.Vacancy.OwnerId == userId));
         }
 
@@ -51,7 +50,7 @@ public class CandidateService : ICandidateService
             );
         }
 
-        // 3. Фильтры из твоего CandidateFilter DTO
+        // 3. Фильтры
         if (filter.CityId.HasValue)
             query = query.Where(c => c.CityId == filter.CityId.Value);
 
@@ -81,14 +80,46 @@ public class CandidateService : ICandidateService
             _ => query.OrderByDescending(c => c.CreatedAt)
         };
 
-        // 6. Постраничность
-        var page = filter.Page < 1 ? 1 : filter.Page;
-        var pageSize = filter.PageSize < 1 ? 20 : filter.PageSize;
-
+        // 6. Постраничность и проекция в SQL (без загрузки тяжелого ExtractedText из ResumeFiles)
         var items = await query
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .Select(c => MapToDto(c))
+            .Select(c => new CandidateDTO(
+                c.Id,
+                c.OwnerId,
+                c.Surname,
+                c.Name,
+                c.Patronymic,
+                c.Email,
+                c.Phone,
+                c.CityId,
+                c.City != null ? c.City.Name : null,
+                c.PositionId,
+                c.Position != null ? c.Position.Name : null,
+                c.ExperienceYears,
+                c.EducationId,
+                c.Education != null ? c.Education.Name : null,
+                c.SourceId,
+                c.Source.Name,
+                c.ExternalId,
+                c.SourceUrl,
+                c.CreatedAt,
+                c.UpdatedAt,
+                c.CandidateSkills.Select(cs => new CandidateSkillDTO(
+                    cs.Id,
+                    cs.SkillId,
+                    cs.Skill != null ? cs.Skill.Name : string.Empty,
+                    cs.Years
+                )).ToList(),
+                c.Applications.Count,
+                c.ResumeFiles.Count,
+                null,
+                null,
+                c.ResumeFiles
+                    .OrderByDescending(r => r.UploadedAt)
+                    .Select(r => (int?)r.Id)
+                    .FirstOrDefault()
+            ))
             .ToListAsync();
 
         return new PagedResult<CandidateDTO>(items, total, page, pageSize);
@@ -96,11 +127,16 @@ public class CandidateService : ICandidateService
 
     public async Task<CandidateDTO?> GetCandidateByIdAsync(int id)
     {
+        if (!_currentUser.IsAdmin && !_currentUser.UserId.HasValue)
+            return null;
+
         var candidate = await _db.Candidates
             .AsNoTracking()
+            .AsSplitQuery()
             .Include(c => c.City)
             .Include(c => c.Position)
             .Include(c => c.Education)
+            .Include(c => c.Source)
             .Include(c => c.CandidateSkills).ThenInclude(cs => cs.Skill)
             .Include(c => c.Applications).ThenInclude(a => a.Vacancy)
             .Include(c => c.ResumeFiles)
@@ -125,7 +161,7 @@ public class CandidateService : ICandidateService
             try
             {
                 await using var stream = await _storage.DownloadAsync(latestResume.ParsedJsonKey);
-                parsedProfile = await System.Text.Json.JsonSerializer.DeserializeAsync<NlpResumeResponse>(stream);
+                parsedProfile = await JsonSerializer.DeserializeAsync<NlpResumeResponse>(stream);
             }
             catch { /* Если старый файл без JSON — просто игнорируем */ }
         }
@@ -138,102 +174,38 @@ public class CandidateService : ICandidateService
         };
     }
 
-    public async Task<(bool Success, string? Error, int? Id)> CreateCandidateAsync(CreateCandidateRequest request)
+    public async Task<(bool Success, string? Error)> DeleteCandidateAsync(int id)
     {
-        if (!_currentUser.UserId.HasValue)
-            return (false, "Пользователь не авторизован", null);
+        if (!_currentUser.IsAdmin && !_currentUser.UserId.HasValue)
+            return (false, "Пользователь не авторизован");
 
-        var now = DateTime.UtcNow;
-
-        var candidate = new Candidate
-        {
-            OwnerId = _currentUser.UserId.Value,
-            Surname = request.Surname?.Trim(),
-            Name = request.Name?.Trim(),
-            Patronymic = request.Patronymic?.Trim(),
-            Email = request.Email?.Trim().ToLowerInvariant(),
-            Phone = request.Phone?.Trim(),
-            CityId = request.CityId,
-            PositionId = request.PositionId,
-            ExperienceYears = request.ExperienceYears,
-            EducationId = request.EducationId,
-            SourceId = request.SourceId > 0 ? request.SourceId : (int)SourceEnum.Manual,
-            ExternalId = request.ExternalId,
-            SourceUrl = request.SourceUrl,
-            CreatedAt = now,
-            UpdatedAt = now
-        };
-
-        if (request.Skills != null)
-        {
-            foreach (var s in request.Skills)
-            {
-                candidate.CandidateSkills.Add(new CandidateSkill
-                {
-                    SkillId = s.SkillId,
-                    Years = s.Years
-                });
-            }
-        }
-
-        _db.Candidates.Add(candidate);
-        await _db.SaveChangesAsync();
-
-        return (true, null, candidate.Id);
-    }
-
-    public async Task<(bool Success, string? Error)> UpdateCandidateAsync(int id, UpdateCandidateRequest request)
-    {
         var candidate = await _db.Candidates
-            .Include(c => c.CandidateSkills)
+            .Include(c => c.ResumeFiles)
             .FirstOrDefaultAsync(c => c.Id == id);
 
         if (candidate == null)
             return (false, "Кандидат не найден");
 
         if (!_currentUser.IsAdmin && candidate.OwnerId != _currentUser.UserId)
-            return (false, "У вас нет прав на редактирование этого кандидата");
+            return (false, "У вас нет прав на удаление этого кандидата");
 
-        candidate.Surname = request.Surname?.Trim();
-        candidate.Name = request.Name?.Trim();
-        candidate.Patronymic = request.Patronymic?.Trim();
-        candidate.Email = request.Email?.Trim().ToLowerInvariant();
-        candidate.Phone = request.Phone?.Trim();
-        candidate.CityId = request.CityId;
-        candidate.PositionId = request.PositionId;
-        candidate.ExperienceYears = request.ExperienceYears;
-        candidate.EducationId = request.EducationId;
-        candidate.ExternalId = request.ExternalId;
-        candidate.SourceUrl = request.SourceUrl;
-        candidate.UpdatedAt = DateTime.UtcNow;
-
-        // Синхронизация навыков
-        candidate.CandidateSkills.Clear();
-        if (request.Skills != null)
+        foreach (var file in candidate.ResumeFiles)
         {
-            foreach (var s in request.Skills)
+            if (!string.IsNullOrWhiteSpace(file.ObjectKey))
             {
-                candidate.CandidateSkills.Add(new CandidateSkill
-                {
-                    CandidateId = candidate.Id,
-                    SkillId = s.SkillId,
-                    Years = s.Years
-                });
+                try { await _storage.DeleteAsync(file.ObjectKey); }
+                catch { /* Игнорируем ошибку удаления отсутствующего объекта в S3 */ }
+            }
+
+            if (!string.IsNullOrWhiteSpace(file.ParsedJsonKey))
+            {
+                try { await _storage.DeleteAsync(file.ParsedJsonKey); }
+                catch { /* Игнорируем ошибку удаления отсутствующего объекта в S3 */ }
             }
         }
 
-        await _db.SaveChangesAsync();
-        return (true, null);
-    }
-
-    public async Task<(bool Success, string? Error)> DeleteCandidateAsync(int id)
-    {
-        var candidate = await _db.Candidates.FindAsync(id);
-        if (candidate == null)
-            return (false, "Кандидат не найден");
-
-        if (!_currentUser.IsAdmin && candidate.OwnerId != _currentUser.UserId)
-            return (false, "У вас нет прав на удаление этого кандидата");
+        if (candidate.ResumeFiles.Count > 0)
+            _db.ResumeFiles.RemoveRange(candidate.ResumeFiles);
 
         _db.Candidates.Remove(candidate);
         await _db.SaveChangesAsync();
@@ -258,7 +230,7 @@ public class CandidateService : ICandidateService
             c.EducationId,
             c.Education?.Name,
             c.SourceId,
-            GetSourceName(c.SourceId),
+            c.Source?.Name ?? "Неизвестно",
             c.ExternalId,
             c.SourceUrl,
             c.CreatedAt,
@@ -274,13 +246,4 @@ public class CandidateService : ICandidateService
             LatestResumeFileId: c.ResumeFiles?.OrderByDescending(r => r.UploadedAt).FirstOrDefault()?.Id
         );
     }
-
-    private static string GetSourceName(int sourceId) => (SourceEnum)sourceId switch
-    {
-        SourceEnum.Manual => "Вручную",
-        SourceEnum.Hh => "hh.ru",
-        SourceEnum.HabrCareer => "Habr Career",
-        SourceEnum.Nejkareru => "Nejkareru",
-        _ => "Неизвестно"
-    };
 }

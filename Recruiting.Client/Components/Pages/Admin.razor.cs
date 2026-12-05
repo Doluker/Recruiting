@@ -4,16 +4,12 @@ using Recruiting.Client.Components.Dialogs;
 using Recruiting.Client.Interfaces;
 using Recruiting.Shared.DTOs;
 using Recruiting.Shared.Enums;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 
 namespace Recruiting.Client.Components.Pages;
 
 public partial class Admin
 {
-[Inject] private IDictionaryServiceClient DictionaryService { get; set; } = default!;
+    [Inject] private IDictionaryServiceClient DictionaryService { get; set; } = default!;
     [Inject] private IVacancyServiceClient VacancyService { get; set; } = default!;
     [Inject] private ICandidateServiceClient CandidateService { get; set; } = default!;
     [Inject] private IApplicationServiceClient ApplicationService { get; set; } = default!;
@@ -21,8 +17,10 @@ public partial class Admin
     [Inject] private IAuthServiceClient AuthService { get; set; } = default!;
     [Inject] private IActivityLogServiceClient ActivityLogService { get; set; } = default!;
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
+
     private bool _isLoading = true;
     private ReferenceDataDTO? _references;
+
     // Справочники
     private List<DictionaryDTO> _skills = new();
     private List<DictionaryDTO> _cities = new();
@@ -31,14 +29,19 @@ public partial class Admin
     private string _skillSearch = "";
     private string _citySearch = "";
     private string _positionSearch = "";
+
     // Реальные вакансии, кандидаты и отклики
     private List<VacancyDTO> _vacancies = new();
     private List<CandidateDTO> _candidates = new();
     private List<ApplicationDTO> _applications = new();
     private List<ActivityLogDTO> _logs = new();
+    private int _totalVacancies;
+    private int _totalCandidates;
+    private int _totalApplications;
     private string _vacancySearch = "";
     private string _candidateSearch = "";
     private string _applicationSearch = "";
+
     public IEnumerable<DictionaryDTO> FilteredSkills =>
         _skills.Where(s => string.IsNullOrWhiteSpace(_skillSearch) || s.Name.Contains(_skillSearch, StringComparison.OrdinalIgnoreCase));
     public IEnumerable<DictionaryDTO> FilteredCities =>
@@ -58,10 +61,12 @@ public partial class Admin
         _applications.Where(a => string.IsNullOrWhiteSpace(_applicationSearch) ||
             a.CandidateName.Contains(_applicationSearch, StringComparison.OrdinalIgnoreCase) ||
             a.VacancyTitle.Contains(_applicationSearch, StringComparison.OrdinalIgnoreCase));
+
     protected override async Task OnInitializedAsync()
     {
         await LoadDataAsync();
     }
+
     private async Task LoadDataAsync()
     {
         _isLoading = true;
@@ -72,6 +77,7 @@ public partial class Admin
             var candTask = CandidateService.GetCandidatesAsync(new CandidateFilter { Page = 1, PageSize = 100 });
             var appTask = ApplicationService.GetApplicationsAsync(new ApplicationFilter(null, null, 1, 100));
             await Task.WhenAll(refTask, vacTask, candTask, appTask);
+
             _references = await refTask;
             if (_references != null)
             {
@@ -79,14 +85,22 @@ public partial class Admin
                 _cities = _references.Cities?.ToList() ?? new();
                 _positions = _references.Positions?.ToList() ?? new();
             }
+
             var vacResult = await vacTask;
             _vacancies = vacResult?.Items?.ToList() ?? new();
+            _totalVacancies = vacResult?.Total ?? _vacancies.Count;
+
             var candResult = await candTask;
             _candidates = candResult?.Items?.ToList() ?? new();
+            _totalCandidates = candResult?.Total ?? _candidates.Count;
+
             var appResult = await appTask;
             _applications = appResult?.Items?.ToList() ?? new();
+            _totalApplications = appResult?.Total ?? _applications.Count;
+
             var users = await AuthService.GetAllUsersAsync();
             _users = users ?? new();
+
             var logsResult = await ActivityLogService.GetLogsAsync(1, 50);
             _logs = logsResult?.Items?.ToList() ?? new();
         }
@@ -100,7 +114,6 @@ public partial class Admin
         }
     }
 
-    // Добавление навыка через динамический диалог
     private async Task OpenAddSkillDialogAsync()
     {
         var fields = new List<DynamicFormDialog.FormFieldConfig>
@@ -137,7 +150,6 @@ public partial class Admin
         }
     }
 
-    // Добавление города через динамический диалог
     private async Task OpenAddCityDialogAsync()
     {
         var fields = new List<DynamicFormDialog.FormFieldConfig>
@@ -174,7 +186,6 @@ public partial class Admin
         }
     }
 
-    // Добавление должности через динамический диалог
     private async Task OpenAddPositionDialogAsync()
     {
         var fields = new List<DynamicFormDialog.FormFieldConfig>
@@ -215,7 +226,8 @@ public partial class Admin
         string title,
         string subtitle,
         string icon,
-        List<DynamicFormDialog.FormFieldConfig> fields)
+        List<DynamicFormDialog.FormFieldConfig> fields,
+        string submitText = "Создать")
     {
         var parameters = new DialogParameters<DynamicFormDialog>
         {
@@ -223,14 +235,14 @@ public partial class Admin
             { x => x.Subtitle, subtitle },
             { x => x.Icon, icon },
             { x => x.Fields, fields },
-            { x => x.SubmitText, "Создать" }
+            { x => x.SubmitText, submitText }
         };
 
-        var options = new DialogOptions 
-        { 
-            CloseOnEscapeKey = true, 
-            MaxWidth = MaxWidth.Small, 
-            FullWidth = true 
+        var options = new DialogOptions
+        {
+            CloseOnEscapeKey = true,
+            MaxWidth = MaxWidth.Small,
+            FullWidth = true
         };
 
         var dialog = await DialogService.ShowAsync<DynamicFormDialog>(title, parameters, options);
@@ -243,22 +255,28 @@ public partial class Admin
 
         return null;
     }
-    // Редактирование навыка
+
     private async Task OpenEditSkillDialogAsync(DictionaryDTO item)
     {
         var fields = new List<DynamicFormDialog.FormFieldConfig>
-    {
-        new()
         {
-            Key = "name",
-            Label = "Название навыка",
-            StringValue = item.Name,
-            FieldType = DynamicFormDialog.DynamicFieldType.Text,
-            IsRequired = true
-        }
-    };
+            new()
+            {
+                Key = "name",
+                Label = "Название навыка",
+                StringValue = item.Name,
+                FieldType = DynamicFormDialog.DynamicFieldType.Text,
+                IsRequired = true
+            }
+        };
 
-        var values = await ShowDynamicDialogAsync("Редактирование навыка", "Изменение названия компетенции", Icons.Material.Outlined.Edit, fields);
+        var values = await ShowDynamicDialogAsync(
+            "Редактирование навыка",
+            "Изменение названия компетенции",
+            Icons.Material.Outlined.Edit,
+            fields,
+            submitText: "Сохранить");
+
         if (values != null && values.TryGetValue("name", out var val) && val is string newName && !string.IsNullOrWhiteSpace(newName))
         {
             var (success, error, updated) = await DictionaryService.UpdateSkillAsync(item.Id, newName.Trim());
@@ -270,12 +288,11 @@ public partial class Admin
             }
             else
             {
-                Snackbar.Add(error ?? "Ошибка обновления", Severity.Error);
+                Snackbar.Add(error ?? "Ошибка обновления навыка", Severity.Error);
             }
         }
     }
 
-    // Удаление навыка
     private async Task DeleteSkillAsync(DictionaryDTO item)
     {
         if (await DictionaryService.DeleteSkillAsync(item.Id))
@@ -289,14 +306,27 @@ public partial class Admin
         }
     }
 
-    // Редактирование города
     private async Task OpenEditCityDialogAsync(DictionaryDTO item)
     {
         var fields = new List<DynamicFormDialog.FormFieldConfig>
-    {
-        new() { Key = "name", Label = "Город", StringValue = item.Name, FieldType = DynamicFormDialog.DynamicFieldType.Text, IsRequired = true }
-    };
-        var values = await ShowDynamicDialogAsync("Редактирование локации", "Изменение города", Icons.Material.Outlined.Edit, fields);
+        {
+            new()
+            {
+                Key = "name",
+                Label = "Город",
+                StringValue = item.Name,
+                FieldType = DynamicFormDialog.DynamicFieldType.Text,
+                IsRequired = true
+            }
+        };
+
+        var values = await ShowDynamicDialogAsync(
+            "Редактирование локации",
+            "Изменение названия города",
+            Icons.Material.Outlined.Edit,
+            fields,
+            submitText: "Сохранить");
+
         if (values != null && values.TryGetValue("name", out var val) && val is string newName && !string.IsNullOrWhiteSpace(newName))
         {
             var (success, error, updated) = await DictionaryService.UpdateCityAsync(item.Id, newName.Trim());
@@ -305,6 +335,10 @@ public partial class Admin
                 var idx = _cities.FindIndex(c => c.Id == item.Id);
                 if (idx >= 0) _cities[idx] = updated;
                 Snackbar.Add("Город обновлен", Severity.Success);
+            }
+            else
+            {
+                Snackbar.Add(error ?? "Не удалось обновить город", Severity.Error);
             }
         }
     }
@@ -316,17 +350,33 @@ public partial class Admin
             _cities.RemoveAll(c => c.Id == item.Id);
             Snackbar.Add($"Город «{item.Name}» удален", Severity.Info);
         }
-        else Snackbar.Add("Не удалось удалить город", Severity.Warning);
+        else
+        {
+            Snackbar.Add("Не удалось удалить город (возможно, он используется)", Severity.Warning);
+        }
     }
 
-    // Редактирование должности
     private async Task OpenEditPositionDialogAsync(DictionaryDTO item)
     {
         var fields = new List<DynamicFormDialog.FormFieldConfig>
-    {
-        new() { Key = "name", Label = "Должность", StringValue = item.Name, FieldType = DynamicFormDialog.DynamicFieldType.Text, IsRequired = true }
-    };
-        var values = await ShowDynamicDialogAsync("Редактирование должности", "Изменение названия", Icons.Material.Outlined.Edit, fields);
+        {
+            new()
+            {
+                Key = "name",
+                Label = "Должность",
+                StringValue = item.Name,
+                FieldType = DynamicFormDialog.DynamicFieldType.Text,
+                IsRequired = true
+            }
+        };
+
+        var values = await ShowDynamicDialogAsync(
+            "Редактирование должности",
+            "Изменение названия должности",
+            Icons.Material.Outlined.Edit,
+            fields,
+            submitText: "Сохранить");
+
         if (values != null && values.TryGetValue("name", out var val) && val is string newName && !string.IsNullOrWhiteSpace(newName))
         {
             var (success, error, updated) = await DictionaryService.UpdatePositionAsync(item.Id, newName.Trim());
@@ -335,6 +385,10 @@ public partial class Admin
                 var idx = _positions.FindIndex(p => p.Id == item.Id);
                 if (idx >= 0) _positions[idx] = updated;
                 Snackbar.Add("Должность обновлена", Severity.Success);
+            }
+            else
+            {
+                Snackbar.Add(error ?? "Не удалось обновить должность", Severity.Error);
             }
         }
     }
@@ -346,8 +400,12 @@ public partial class Admin
             _positions.RemoveAll(p => p.Id == item.Id);
             Snackbar.Add($"Должность «{item.Name}» удалена", Severity.Info);
         }
-        else Snackbar.Add("Не удалось удалить должность", Severity.Warning);
+        else
+        {
+            Snackbar.Add("Не удалось удалить должность (возможно, она используется)", Severity.Warning);
+        }
     }
+
     private async Task ToggleUserRoleAsync(UserProfileDTO user)
     {
         int newRoleId = user.RoleName == "Admin" ? (int)RoleEnum.Hr : (int)RoleEnum.Admin;
@@ -356,6 +414,10 @@ public partial class Admin
         {
             Snackbar.Add($"Роль для {user.UserName} изменена", Severity.Success);
             await LoadDataAsync();
+        }
+        else
+        {
+            Snackbar.Add($"Не удалось изменить роль для {user.UserName}", Severity.Error);
         }
     }
 }

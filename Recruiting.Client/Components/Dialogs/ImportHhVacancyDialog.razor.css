@@ -44,6 +44,7 @@
 }
 
 .rf-hh-input {
+    min-width: 0;
     flex: 1;
     height: 40px;
     padding: 0 12px;
@@ -86,6 +87,7 @@
 }
 
 .rf-hh-item {
+    flex-wrap: wrap;
     display: flex;
     justify-content: space-between;
     align-items: center;

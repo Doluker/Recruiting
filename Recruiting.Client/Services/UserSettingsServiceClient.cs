@@ -15,26 +15,29 @@ public class UserSettingsServiceClient : IUserSettingsServiceClient
 
     public async Task<UserSettingsDTO?> GetSettingsAsync()
     {
-        return await _http.GetFromJsonAsync<UserSettingsDTO>("api/settings");
-    }
-
-    public async Task<(UserSettingsDTO? Data, string? Error)> UpdateSettingsAsync(UpdateUserSettingsRequest request)
-    {
-        var response = await _http.PutAsJsonAsync("api/settings", request);
-        if (response.IsSuccessStatusCode)
+        try
         {
-            var data = await response.Content.ReadFromJsonAsync<UserSettingsDTO>();
-            return (data, null);
+            return await _http.GetFromJsonAsync<UserSettingsDTO>("api/settings");
         }
-        var err = await response.Content.ReadFromJsonAsync<ApiError>();
-        return (null, err?.Message ?? "Ошибка сохранения настроек");
+        catch
+        {
+            return null;
+        }
     }
 
     public async Task<(bool Success, string? Error)> DeleteHhTokenAsync()
     {
-        var response = await _http.DeleteAsync("api/settings/hh-token");
-        if (response.IsSuccessStatusCode) return (true, null);
-        var err = await response.Content.ReadFromJsonAsync<ApiError>();
-        return (false, err?.Message ?? "Ошибка удаления токена");
+        try
+        {
+            var response = await _http.DeleteAsync("api/settings/hh-token");
+            if (response.IsSuccessStatusCode) return (true, null);
+
+            var err = await response.Content.ReadFromJsonAsync<ApiError>();
+            return (false, err?.Message ?? "Ошибка удаления токена");
+        }
+        catch
+        {
+            return (false, "Ошибка удаления токена");
+        }
     }
 }

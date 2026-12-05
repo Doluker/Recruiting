@@ -79,9 +79,6 @@ namespace Recruiting.Migrations
                         .HasPrecision(5, 2)
                         .HasColumnType("numeric(5,2)");
 
-                    b.Property<string>("RejectReason")
-                        .HasColumnType("text");
-
                     b.Property<decimal?>("Score")
                         .HasPrecision(5, 2)
                         .HasColumnType("numeric(5,2)");
@@ -179,6 +176,8 @@ namespace Recruiting.Migrations
 
                     b.HasIndex("PositionId");
 
+                    b.HasIndex("SourceId");
+
                     b.HasIndex(new[] { "OwnerId", "SourceId", "ExternalId" }, "Candidates_OwnerId_SourceId_ExternalId_key")
                         .IsUnique();
 
@@ -273,9 +272,6 @@ namespace Recruiting.Migrations
                     b.Property<DateTime?>("FinishedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<DateTime?>("LockedUntil")
-                        .HasColumnType("timestamp with time zone");
-
                     b.Property<int>("ParseJobStatusId")
                         .HasColumnType("integer");
 
@@ -290,6 +286,8 @@ namespace Recruiting.Migrations
 
                     b.HasKey("Id")
                         .HasName("ParseJobs_pkey");
+
+                    b.HasIndex("VacancyId");
 
                     b.HasIndex(new[] { "ParseJobStatusId", "CreatedAt" }, "IX_ParseJobs_Queue");
 
@@ -728,6 +726,12 @@ namespace Recruiting.Migrations
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("Candidates_PositionId_fkey");
 
+                    b.HasOne("Recruiting.Models.Source", "Source")
+                        .WithMany("Candidates")
+                        .HasForeignKey("SourceId")
+                        .IsRequired()
+                        .HasConstraintName("Candidates_SourceId_fkey");
+
                     b.Navigation("City");
 
                     b.Navigation("Education");
@@ -735,6 +739,8 @@ namespace Recruiting.Migrations
                     b.Navigation("Owner");
 
                     b.Navigation("Position");
+
+                    b.Navigation("Source");
                 });
 
             modelBuilder.Entity("Recruiting.Models.CandidateSkill", b =>
@@ -773,9 +779,17 @@ namespace Recruiting.Migrations
                         .IsRequired()
                         .HasConstraintName("ParseJobs_ResumeFileId_fkey");
 
+                    b.HasOne("Recruiting.Models.Vacancy", "Vacancy")
+                        .WithMany("ParseJobs")
+                        .HasForeignKey("VacancyId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("ParseJobs_VacancyId_fkey");
+
                     b.Navigation("ParseJobStatus");
 
                     b.Navigation("ResumeFile");
+
+                    b.Navigation("Vacancy");
                 });
 
             modelBuilder.Entity("Recruiting.Models.ResumeFile", b =>
@@ -951,6 +965,8 @@ namespace Recruiting.Migrations
 
             modelBuilder.Entity("Recruiting.Models.Source", b =>
                 {
+                    b.Navigation("Candidates");
+
                     b.Navigation("Vacancies");
                 });
 
@@ -970,6 +986,8 @@ namespace Recruiting.Migrations
             modelBuilder.Entity("Recruiting.Models.Vacancy", b =>
                 {
                     b.Navigation("Applications");
+
+                    b.Navigation("ParseJobs");
 
                     b.Navigation("VacancySkills");
                 });

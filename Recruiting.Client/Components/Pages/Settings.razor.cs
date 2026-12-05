@@ -1,5 +1,6 @@
 #nullable enable
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
 using MudBlazor;
 using Recruiting.Client.Interfaces;
 using Recruiting.Shared.DTOs;
@@ -9,11 +10,13 @@ namespace Recruiting.Client.Components.Pages;
 public partial class Settings
 {
     [Inject] private IUserSettingsServiceClient SettingsClient { get; set; } = default!;
-    [Inject] private IResumeServiceClient ResumeClient { get; set; } = default!;
     [Inject] private IAuthServiceClient AuthClient { get; set; } = default!;
     [Inject] private IHhServiceClient HhClient { get; set; } = default!;
     [Inject] private NavigationManager Navigation { get; set; } = default!;
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
+    [Inject] private AuthenticationStateProvider AuthStateProvider { get; set; } = default!;
+
+    private bool _isAdmin;
 
     private bool _isLoading = true;
     private bool _isSaving = false;
@@ -23,9 +26,7 @@ public partial class Settings
     private bool _isChangingPassword = false;
 
     private UserSettingsDTO? _settings;
-    private ResumeQueueStatsDTO? _queueStats;
     private HhStatusDTO? _hhStatus;
-    private string _hhTokenInput = string.Empty;
 
     private string _oldPassword = string.Empty;
     private string _newPassword = string.Empty;
@@ -33,7 +34,17 @@ public partial class Settings
 
     protected override async Task OnInitializedAsync()
     {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        _isAdmin = authState.User.IsInRole("Admin");
+
+        if (_isAdmin)
+        {
+            _isLoading = false;
+            return;
+        }
+
         await LoadAllAsync();
+
         var uri = Navigation.ToAbsoluteUri(Navigation.Uri);
         if (uri.Query.Contains("hh=connected", StringComparison.OrdinalIgnoreCase))
         {
@@ -51,12 +62,7 @@ public partial class Settings
         _isLoading = true;
         try
         {
-            var settingsTask = SettingsClient.GetSettingsAsync();
-            var statsTask = ResumeClient.GetQueueStatsAsync();
-            await Task.WhenAll(settingsTask, statsTask);
-
-            _settings = settingsTask.Result;
-            _queueStats = statsTask.Result;
+            _settings = await SettingsClient.GetSettingsAsync();
         }
         catch (Exception ex)
         {
@@ -65,31 +71,6 @@ public partial class Settings
         finally
         {
             _isLoading = false;
-        }
-    }
-
-    private async Task SaveAsync()
-    {
-        if (string.IsNullOrWhiteSpace(_hhTokenInput)) return;
-
-        _isSaving = true;
-        try
-        {
-            var (data, err) = await SettingsClient.UpdateSettingsAsync(new UpdateUserSettingsRequest(_hhTokenInput.Trim()));
-            if (err != null)
-            {
-                Snackbar.Add(err, Severity.Error);
-                return;
-            }
-
-            _settings = data;
-            _hhStatus = null;
-            _hhTokenInput = string.Empty;
-            Snackbar.Add("Токен hh.ru зашифрован и сохранён", Severity.Success);
-        }
-        finally
-        {
-            _isSaving = false;
         }
     }
 
@@ -108,6 +89,10 @@ public partial class Settings
             _settings = await SettingsClient.GetSettingsAsync();
             _hhStatus = null;
             Snackbar.Add("Токен hh.ru удалён", Severity.Info);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Ошибка при удалении токена: {ex.Message}", Severity.Error);
         }
         finally
         {
@@ -171,6 +156,12 @@ public partial class Settings
 
     private async Task ChangePasswordAsync()
     {
+        if (string.IsNullOrWhiteSpace(_newPassword) || _newPassword.Length < 6)
+        {
+            Snackbar.Add("Новый пароль должен содержать минимум 6 символов", Severity.Warning);
+            return;
+        }
+
         if (_newPassword != _confirmPassword)
         {
             Snackbar.Add("Новый пароль и подтверждение не совпадают", Severity.Warning);

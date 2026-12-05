@@ -11,7 +11,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Security.Claims;
 using System.Threading.Tasks;
-using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace Recruiting.Client.Components.Pages;
 
@@ -42,6 +41,8 @@ public partial class Workspace
         get => _search;
         set { if (_search != value) { _search = value; _currentPage = 1; } }
     }
+    private int _activeTab = 1;
+    private string _vacancySearch = "";
     private int _selectedCandId = 0;
     private string _selectedVacId = "";
 
@@ -75,7 +76,7 @@ public partial class Workspace
         public decimal? MatchScore { get; set; }
         public bool IsFromPool => ApplicationId == 0;
         public NlpResumeResponse? ParsedProfile { get; set; }
-        public string? AnonymizedResumeText { get; set; }
+
         public string EducationName { get; set; } = "";
     }
 
@@ -91,6 +92,15 @@ public partial class Workspace
     private IEnumerable<CandModel> PagedList => FilteredList.Skip((Math.Clamp(_currentPage, 1, TotalPages) - 1) * PageSize).Take(PageSize);
     private void GoToPage(int page) => _currentPage = Math.Clamp(page, 1, TotalPages);
     private CandModel? CurrentCand => _list.FirstOrDefault(c => c.Id == _selectedCandId);
+
+    private IEnumerable<VacancyDTO> FilteredVacancies =>
+        _vacancies.Where(v =>
+            string.IsNullOrWhiteSpace(_vacancySearch) ||
+            v.Title.Contains(_vacancySearch, StringComparison.OrdinalIgnoreCase) ||
+            (v.CityName?.Contains(_vacancySearch, StringComparison.OrdinalIgnoreCase) ?? false));
+
+    private VacancyDTO? CurrentVacancy =>
+        int.TryParse(_selectedVacId, out var id) ? _vacancies.FirstOrDefault(v => v.Id == id) : null;
 
     protected override async Task OnInitializedAsync()
     {
@@ -114,6 +124,7 @@ public partial class Workspace
             if (!string.IsNullOrEmpty(VacancyId) && _vacancies.Any(v => v.Id.ToString() == VacancyId))
             {
                 _selectedVacId = VacancyId;
+                _activeTab = 2;
             }
             else
             {
@@ -205,15 +216,15 @@ public partial class Workspace
                     MatchScore = score,
                     Name = fullName,
                     City = candidate?.CityName ?? "Город не указан",
-                    Age = "",
+                    Age = candidate?.ParsedProfile?.PiiVault?.Age is int candAge ? $"{candAge} лет" : "",
                     LastJob = candidate?.SourceName ?? "Прямой отклик",
                     Phone = candidate?.Phone ?? "–",
                     Email = candidate?.Email,
                     SourceUrl = candidate?.SourceUrl,
                     Experience = candidate?.ExperienceYears.HasValue == true ? $"{candidate.ExperienceYears} лет" : "Без опыта",
-                    Skills = candidate?.Skills?.Select(s => s.SkillName).ToArray() ?? Array.Empty<string>(),
+                    Skills = MergeCandidateSkills(candidate),
                     ParsedProfile = candidate?.ParsedProfile,
-                    AnonymizedResumeText = candidate?.AnonymizedResumeText,
+
                     EducationName = candidate?.EducationName ?? "",
                     LatestResumeFileId = candidate?.LatestResumeFileId
                 });
@@ -256,7 +267,7 @@ public partial class Workspace
                     Email = cand.Email,
                     SourceUrl = cand.SourceUrl,
                     Experience = cand.ExperienceYears.HasValue ? $"{cand.ExperienceYears} лет" : "Без опыта",
-                    Skills = cand.Skills.Select(s => s.SkillName).ToArray(),
+                    Skills = MergeCandidateSkills(cand),
                     LatestResumeFileId = cand.LatestResumeFileId
                 });
             }
@@ -368,6 +379,76 @@ public partial class Workspace
             await LoadCandidatesForVacancyAsync(vacId.Value);
         }
     }
+    private async Task SwitchTabAsync(int tab)
+    {
+        _activeTab = tab;
+        if (tab == 2 && int.TryParse(_selectedVacId, out var vacId))
+        {
+            await LoadCandidatesForVacancyAsync(vacId);
+        }
+    }
+
+    private void SelectVacancyInTab(VacancyDTO vac) => _selectedVacId = vac.Id.ToString();
+
+
+    private async Task OpenEditVacancyDialog(VacancyDTO vac)
+    {
+        var parameters = new DialogParameters<CreateVacancyDialog>
+        {
+            { x => x.References, _references },
+            { x => x.EditVacancy, vac }
+        };
+        var options = new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true, CloseButton = true };
+        var dialog = await DialogService.ShowAsync<CreateVacancyDialog>("Редактирование вакансии", parameters, options);
+        var result = await dialog.Result;
+
+        if (result is { Canceled: false })
+        {
+            var vacResult = await VacancyService.GetVacanciesAsync(new VacancyFilter { PageSize = 100 });
+            _vacancies = vacResult?.Items ?? new List<VacancyDTO>();
+            _selectedVacId = vac.Id.ToString();
+            if (_activeTab == 2)
+                await LoadCandidatesForVacancyAsync(vac.Id);
+        }
+    }
+
+    private async Task DeleteVacancyAsync(VacancyDTO vac)
+    {
+        var confirmed = await DialogService.ShowMessageBoxAsync(
+            "Удаление вакансии",
+            $"Удалить вакансию «{vac.Title}» и все связанные с ней отклики?",
+            yesText: "Удалить",
+            cancelText: "Отмена");
+
+        if (confirmed != true)
+            return;
+
+        var deleted = await VacancyService.DeleteVacancyAsync(vac.Id);
+        if (!deleted)
+        {
+            Snackbar.Add("Не удалось удалить вакансию", Severity.Error);
+            return;
+        }
+
+        _vacancies.RemoveAll(v => v.Id == vac.Id);
+        _selectedVacId = _vacancies.FirstOrDefault()?.Id.ToString() ?? "";
+        _list.Clear();
+        _selectedCandId = 0;
+        if (int.TryParse(_selectedVacId, out var nextVacId))
+        {
+            await LoadCandidatesForVacancyAsync(nextVacId);
+        }
+        Snackbar.Add($"Вакансия «{vac.Title}» удалена", Severity.Success);
+    }
+
+    private static string FormatVacancySalary(VacancyDTO v) => (v.SalaryFrom, v.SalaryTo) switch
+    {
+        ( > 0, > 0) => $"{v.SalaryFrom:N0} – {v.SalaryTo:N0} ₽",
+        ( > 0, _) => $"от {v.SalaryFrom:N0} ₽",
+        (_, > 0) => $"до {v.SalaryTo:N0} ₽",
+        _ => "З/п не указана"
+    };
+
     private async Task OpenCreateVacancyDialog()
     {
         var parameters = new DialogParameters<CreateVacancyDialog>
@@ -404,16 +485,66 @@ public partial class Workspace
             Snackbar.Add(error ?? "Ошибка добавления", Severity.Error);
         }
     }
+
+    private async Task DeleteCandidateAsync(CandModel cand)
+    {
+        var message = cand.IsFromPool
+            ? $"Удалить кандидата «{cand.Name}» из базы и все его файлы резюме?"
+            : $"Удалить отклик на вакансию и самого кандидата «{cand.Name}»?";
+
+        var confirmed = await DialogService.ShowMessageBoxAsync(
+            "Удаление кандидата",
+            message,
+            yesText: "Удалить",
+            cancelText: "Отмена");
+
+        if (confirmed != true)
+            return;
+
+        if (!cand.IsFromPool && cand.ApplicationId > 0)
+        {
+            var (appDeleted, appError) = await ApplicationService.DeleteApplicationAsync(cand.ApplicationId);
+            if (!appDeleted)
+            {
+                Snackbar.Add(appError ?? "Ошибка удаления отклика", Severity.Error);
+                return;
+            }
+        }
+
+        var (candDeleted, candError) = await CandidateService.DeleteCandidateAsync(cand.Id);
+        if (!candDeleted)
+        {
+            Snackbar.Add(candError ?? "Ошибка удаления кандидата", Severity.Error);
+            return;
+        }
+
+        Snackbar.Add(
+            cand.IsFromPool ? $"Кандидат «{cand.Name}» удалён" : $"Отклик и кандидат «{cand.Name}» удалены",
+            Severity.Success);
+
+        if (int.TryParse(_selectedVacId, out var vacId))
+            await LoadCandidatesForVacancyAsync(vacId);
+    }
+
     private async Task SelectCandidateAsync(CandModel c)
     {
         _selectedCandId = c.Id;
         if (c.ParsedProfile == null)
         {
-            var full = await CandidateService.GetByIdAsync(c.Id);
+            CandidateDTO? full;
+            try
+            {
+                full = await CandidateService.GetByIdAsync(c.Id);
+            }
+            catch (Exception ex)
+            {
+                Snackbar.Add($"Не удалось загрузить профиль кандидата: {ex.Message}", Severity.Error);
+                return;
+            }
             if (full != null)
             {
                 c.ParsedProfile = full.ParsedProfile;
-                c.AnonymizedResumeText = full.AnonymizedResumeText;
+
                 c.EducationName = full.EducationName ?? "";
                 c.LatestResumeFileId ??= full.LatestResumeFileId;
                 if (full.ParsedProfile?.PiiVault?.Age is int age)
@@ -432,8 +563,23 @@ public partial class Workspace
                 c.LinkedinUrl = full.ParsedProfile?.PiiVault?.Contacts?.Linkedin;
                 c.HasManagementExperience = full.ParsedProfile?.CandidateProfile?.Management?.HasManagementExperience ?? false;
                 c.MaxTeamSize = full.ParsedProfile?.CandidateProfile?.Management?.MaxTeamSize;
+                c.Skills = MergeCandidateSkills(full);
             }
         }
+    }
+
+    private static string[] MergeCandidateSkills(CandidateDTO? candidate)
+    {
+        if (candidate == null) return Array.Empty<string>();
+        var fromDb = candidate.Skills?.Select(s => s.SkillName) ?? Enumerable.Empty<string>();
+        var fromExp = candidate.ParsedProfile?.CandidateProfile?.ExperienceTimeline
+            .SelectMany(e => e.Stack) ?? Enumerable.Empty<string>();
+        return fromDb
+            .Concat(fromExp)
+            .Where(s => !string.IsNullOrWhiteSpace(s))
+            .Select(s => s.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
     }
 
     private string CurrentVacancyTitle =>

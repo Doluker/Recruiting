@@ -14,6 +14,7 @@ HEADER_STOP_WORDS = {
     "разработчик", "контакты", "опыт", "навыки", "информация"
 }
 
+
 class AnonymizerService:
     def __init__(self):
         self.engine = NatashaEngine.get_instance()
@@ -45,18 +46,26 @@ class AnonymizerService:
             if not trimmed:
                 continue
             lower_line = trimmed.lower()
-            if not any(stop in lower_line for stop in HEADER_STOP_WORDS) and "@" not in trimmed and "+" not in trimmed and len(trimmed) <= 100:
-                candidate_raw_name = trimmed
+            if (
+                not any(stop in lower_line for stop in HEADER_STOP_WORDS)
+                and "@" not in trimmed
+                and "+" not in trimmed
+                and not any(ch in trimmed for ch in (",", ":", "/", "|"))
+                and not any(ch.isdigit() for ch in trimmed)
+                and len(trimmed) <= 100
+            ):
                 clean_name = re.sub(r'\(.*?\)', '', trimmed).strip()
                 name_parts = clean_name.split()
-                if len(name_parts) >= 2:
-                    candidate_last_name = name_parts[0]
-                    candidate_first_name = name_parts[1]
-                    if len(name_parts) >= 3:
-                        candidate_patronymic = " ".join(name_parts[2:])
-                elif len(name_parts) == 1:
-                    candidate_first_name = name_parts[0]
-                break
+                if 2 <= len(name_parts) <= 4 and all(p[0].isupper() for p in name_parts if p):
+                    candidate_raw_name = trimmed
+                    if len(name_parts) >= 2:
+                        candidate_last_name = name_parts[0]
+                        candidate_first_name = name_parts[1]
+                        if len(name_parts) >= 3:
+                            candidate_patronymic = " ".join(name_parts[2:])
+                    else:
+                        candidate_first_name = name_parts[0]
+                    break
 
         all_links = []
         all_handles = []
@@ -68,7 +77,6 @@ class AnonymizerService:
         all_phones = []
         all_emails = []
         all_addresses = []
-        org_to_placeholder: dict[str, str] = {}
 
         processed_lines = []
 
@@ -81,8 +89,8 @@ class AnonymizerService:
             spans_to_replace = []
 
             if candidate_raw_name and candidate_raw_name in current_line:
-                idx = current_line.find(candidate_raw_name)
-                spans_to_replace.append((idx, idx + len(candidate_raw_name), settings.MASK_NAME))
+                for m in re.finditer(re.escape(candidate_raw_name), current_line):
+                    spans_to_replace.append((m.start(), m.end(), settings.MASK_NAME))
 
             # 2. NER для рекомендателей (PER)
             doc = Doc(current_line)
@@ -141,11 +149,6 @@ class AnonymizerService:
             for match in RegexCleaner.DOC_REGEX.finditer(current_line):
                 spans_to_replace.append((match.start(), match.end(), "[ДОКУМЕНТ]"))
 
-            for match in RegexCleaner.INN_STRICT_REGEX.finditer(current_line):
-                inn = match.group().strip()
-                all_inns.append(inn)
-                spans_to_replace.append((match.start(), match.end(), "[ИНН]"))
-
             for match in RegexCleaner.DATE_REGEX.finditer(current_line):
                 all_dates.append(match.group().strip())
                 spans_to_replace.append((match.start(), match.end(), "[ДАТА]"))
@@ -161,16 +164,9 @@ class AnonymizerService:
                 spans_to_replace.append((match.start(), match.start() + len(addr), settings.MASK_LOC))
 
             for match in RegexCleaner.BUILDING_REGEX.finditer(current_line):
-                addr_part = match.group().strip()
                 spans_to_replace.append((match.start(), match.end(), settings.MASK_LOC))
 
             # Названия организаций не маскируем, чтобы в опыте работы отображались реальные компании
-
-
-
-
-
-
 
             # Исключаем пересечения
             non_overlapping = []
@@ -225,7 +221,7 @@ class AnonymizerService:
                 residence_permit=all_permits[0] if all_permits else None,
             ),
             masked_entities=MaskedEntitiesVault(
-                organizations=list(org_to_placeholder.keys()),
+                organizations=[],
                 addresses=list(dict.fromkeys(all_addresses)),
             ),
         )

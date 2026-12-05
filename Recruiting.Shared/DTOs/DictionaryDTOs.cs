@@ -11,8 +11,6 @@ namespace Recruiting.Shared.DTOs
 
     public record UpdateDictionaryItemRequest(string Name);
 
-
-
     /// <summary>
     /// Один запрос → все справочники для выпадающих списков.
     /// Клиент грузит это один раз при старте и кэширует.
@@ -24,8 +22,6 @@ namespace Recruiting.Shared.DTOs
         List<DictionaryDTO> Positions,
         List<DictionaryDTO> Skills,
         List<DictionaryDTO> VacancyStatuses,
-
-
         List<DictionaryDTO> ParseJobStatuses,
         List<DictionaryDTO> ResumeContentTypes,
         List<DictionaryDTO> Roles);

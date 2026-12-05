@@ -20,43 +20,14 @@
                 </div>
                 <div class="es-title-block">
                     <h1 class="es-title">Настройки аккаунта</h1>
-                    <div class="es-subtitle">Управление API-токеном hh.ru, мониторинг очереди AI-разбора и смена пароля</div>
+                    <div class="es-subtitle">@(_isAdmin ? "Смена пароля администратора" : "Управление API-токеном hh.ru и смена пароля")</div>
                 </div>
             </header>
 
-            <!-- Queue Stats Strip -->
-            <section class="es-queue-section">
-                <div class="es-section-head">
-                    <span class="es-section-title">
-                        <MudIcon Icon="@Icons.Material.Outlined.DynamicFeed" Size="Size.Small" />
-                        <span>Очередь обработки резюме</span>
-                    </span>
-                </div>
-
-                <div class="es-metrics">
-                    <div class="es-metric">
-                        <div class="es-metric-num">@(_queueStats?.TotalFiles ?? 0)</div>
-                        <div class="es-metric-label">Всего загружено</div>
-                    </div>
-                    <div class="es-metric">
-                        <div class="es-metric-num">@(_queueStats?.InQueueCount ?? 0)</div>
-                        <div class="es-metric-label">Сейчас в очереди</div>
-                    </div>
-                    <div class="es-metric">
-                        <div class="es-metric-num accent-ok">@(_queueStats?.CompletedCount ?? 0)</div>
-                        <div class="es-metric-label">Успешно разобрано</div>
-                    </div>
-                    <div class="es-metric">
-                        <div class="es-metric-num @((_queueStats?.RecentErrorsCount10Min ?? 0) > 0 ? "error" : "")">
-                            @(_queueStats?.RecentErrorsCount10Min ?? 0)
-                        </div>
-                        <div class="es-metric-label">Ошибок за 10 мин</div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- 2-Column Editorial Body -->
-            <div class="es-columns">
+            <!-- 2-Column Editorial Body (or Security only for Admin) -->
+            <div class="@(_isAdmin ? "" : "es-columns")">
+                @if (!_isAdmin)
+                {
                 <!-- Left Column: hh.ru Integration -->
                 <section class="es-section es-col-left">
                     <div class="es-section-head">
@@ -125,6 +96,7 @@
                         }
                     </div>
                 </section>
+                }
                 <!-- Right Column: Security -->
                 <section class="es-section">
                     <div class="es-section-head">
@@ -171,12 +143,6 @@
                     </div>
 
                     <div class="es-btn-row">
-                        <button type="button"
-                                class="es-btn"
-                                @onclick="ConnectHhOAuthAsync">
-                            <MudIcon Icon="@Icons.Material.Outlined.Login" Size="Size.Small" />
-                            <span>Подключить через hh.ru OAuth</span>
-                        </button>
                         <button type="button"
                                 class="es-btn es-btn-primary"
                                 @onclick="ChangePasswordAsync"

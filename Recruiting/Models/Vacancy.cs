@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace Recruiting.Models;
@@ -42,6 +42,8 @@ public partial class Vacancy
     public virtual Education? Education { get; set; }
 
     public virtual User Owner { get; set; } = null!;
+
+    public virtual ICollection<ParseJob> ParseJobs { get; set; } = new List<ParseJob>();
 
     public virtual Source Source { get; set; } = null!;
 

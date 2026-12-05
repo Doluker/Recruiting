@@ -9,16 +9,32 @@
                     <LoadingSpinner Text="Проверка сессии..." />
                 </Authorizing>
                 <NotAuthorized>
-                    <PageTitle>Требуется авторизация – RecruitFlow</PageTitle>
-                    <div style="max-width: 440px; margin: 60px auto; background-color: var(--bg-card); border: 1px solid var(--border-main); border-radius: 10px; padding: 32px 24px; text-align: center;">
-                        <h3 style="font-size: 18px; font-weight: 800; color: var(--text-primary); margin-bottom: 8px;">Требуется авторизация</h3>
-                        <p style="font-size: 13px; color: var(--text-secondary); line-height: 1.5; margin-bottom: 20px;">
-                            Для доступа к этой рабочей странице войдите в систему под учетной записью рекрутера.
-                        </p>
-                        <a href="login" style="display: inline-block; padding: 9px 20px; border-radius: 8px; background-color: var(--color-secondary); color: #FFFFFF; font-size: 13px; font-weight: 600; text-decoration: none;">
-                            Войти в систему
-                        </a>
-                    </div>
+                    <AuthorizeView>
+                        <Authorized Context="authCtx">
+                            <PageTitle>Доступ запрещён – RecruitFlow</PageTitle>
+                            <div style="max-width: 440px; margin: 60px auto; background-color: var(--bg-card); border: 1px solid var(--border-main); border-radius: 10px; padding: 32px 24px; text-align: center;">
+                                <h3 style="font-size: 18px; font-weight: 800; color: var(--text-primary); margin-bottom: 8px;">Доступ запрещён</h3>
+                                <p style="font-size: 13px; color: var(--text-secondary); line-height: 1.5; margin-bottom: 20px;">
+                                    У вашей учетной записи недостаточно прав для просмотра этой страницы.
+                                </p>
+                                <a href="/" style="display: inline-block; padding: 9px 20px; border-radius: 8px; background-color: var(--color-secondary); color: #FFFFFF; font-size: 13px; font-weight: 600; text-decoration: none;">
+                                    На главную
+                                </a>
+                            </div>
+                        </Authorized>
+                        <NotAuthorized Context="anon">
+                            <PageTitle>Требуется авторизация – RecruitFlow</PageTitle>
+                            <div style="max-width: 440px; margin: 60px auto; background-color: var(--bg-card); border: 1px solid var(--border-main); border-radius: 10px; padding: 32px 24px; text-align: center;">
+                                <h3 style="font-size: 18px; font-weight: 800; color: var(--text-primary); margin-bottom: 8px;">Требуется авторизация</h3>
+                                <p style="font-size: 13px; color: var(--text-secondary); line-height: 1.5; margin-bottom: 20px;">
+                                    Для доступа к этой рабочей странице войдите в систему под учетной записью рекрутера.
+                                </p>
+                                <a href="login" style="display: inline-block; padding: 9px 20px; border-radius: 8px; background-color: var(--color-secondary); color: #FFFFFF; font-size: 13px; font-weight: 600; text-decoration: none;">
+                                    Войти в систему
+                                </a>
+                            </div>
+                        </NotAuthorized>
+                    </AuthorizeView>
                 </NotAuthorized>
             </AuthorizeRouteView>
             <FocusOnNavigate RouteData="routeData" Selector="h1" />

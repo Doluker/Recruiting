@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using Recruiting.Interfaces;
 using Recruiting.Shared.DTOs;
 
@@ -22,9 +21,7 @@ public class AuthController : ControllerBase
     {
         var (success, error, user) = await _authService.RegisterAsync(request);
         if (!success)
-        {
             return BadRequest(new ApiError("REGISTRATION_FAILED", error ?? "Ошибка регистрации"));
-        }
 
         return Ok(user);
     }
@@ -34,9 +31,7 @@ public class AuthController : ControllerBase
     {
         var (success, error, user) = await _authService.LoginAsync(request);
         if (!success)
-        {
             return BadRequest(new ApiError("LOGIN_FAILED", error ?? "Неверный логин или пароль"));
-        }
 
         return Ok(user);
     }
@@ -55,9 +50,7 @@ public class AuthController : ControllerBase
     {
         var profile = await _authService.GetCurrentUserProfileAsync();
         if (profile == null)
-        {
             return Unauthorized(new ApiError("UNAUTHORIZED", "Сессия не найдена"));
-        }
 
         return Ok(profile);
     }
@@ -69,27 +62,31 @@ public class AuthController : ControllerBase
         var (success, error) = await _authService.ChangePasswordAsync(request);
         if (!success)
             return BadRequest(new ApiError("CHANGE_PASSWORD_FAILED", error ?? "Ошибка смены пароля"));
+
         return Ok(new OperationResult(true, "Пароль успешно изменён"));
     }
 
     [HttpPost("avatar")]
     [Authorize]
+    [RequestSizeLimit(5 * 1024 * 1024)]
     [Consumes("multipart/form-data")]
     public async Task<IActionResult> UploadAvatar(IFormFile file, CancellationToken ct)
     {
         var (success, error, url) = await _authService.UploadAvatarAsync(file, ct);
         if (!success)
             return BadRequest(new ApiError("AVATAR_UPLOAD_FAILED", error ?? "Ошибка загрузки аватарки"));
+
         return Ok(new { avatarUrl = url });
     }
 
     [HttpGet("avatar/{userId:int}")]
-    [AllowAnonymous]
+    [Authorize]
     public async Task<IActionResult> GetAvatar(int userId, CancellationToken ct)
     {
         var result = await _authService.GetAvatarAsync(userId, ct);
         if (result == null || result.Value.Stream == null)
-            return NotFound();
+            return NotFound(new ApiError("AVATAR_NOT_FOUND", "Аватарка не найдена"));
+
         return File(result.Value.Stream, result.Value.ContentType);
     }
 
@@ -100,34 +97,26 @@ public class AuthController : ControllerBase
         var ok = await _authService.DeleteAvatarAsync(ct);
         if (!ok)
             return BadRequest(new ApiError("AVATAR_DELETE_FAILED", "Не удалось удалить аватарку"));
-        return Ok();
+
+        return Ok(new OperationResult(true, "Аватарка удалена"));
     }
+
     [HttpGet("users")]
     [Authorize(Roles = "Admin")]
-    public async Task<IActionResult> GetUsers([FromServices] Recruiting.Models.DataBaseContext db)
+    public async Task<IActionResult> GetUsers(CancellationToken ct)
     {
-        var users = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(
-            db.Users.Include(u => u.Role).Select(u => new UserProfileDTO(
-                u.Id,
-                u.Email,
-                u.UserName,
-                u.Role.Name,
-                u.IsActive,
-                u.CreatedAt
-            ))
-        );
+        var users = await _authService.GetAllUsersAsync(ct);
         return Ok(users);
     }
 
     [HttpPut("users/{id:int}/role")]
     [Authorize(Roles = "Admin")]
-    public async Task<IActionResult> ChangeUserRole(int id, [FromQuery] int roleId, [FromServices] Recruiting.Models.DataBaseContext db)
+    public async Task<IActionResult> ChangeUserRole(int id, [FromQuery] int roleId, CancellationToken ct)
     {
-        var user = await db.Users.FindAsync(id);
-        if (user == null) return NotFound(new ApiError("NOT_FOUND", "Пользователь не найден"));
+        var (success, error) = await _authService.ChangeUserRoleAsync(id, roleId, ct);
+        if (!success)
+            return BadRequest(new ApiError("CHANGE_ROLE_FAILED", error ?? "Не удалось обновить роль"));
 
-        user.RoleId = roleId; // 1 = Admin, 2 = Hr
-        await db.SaveChangesAsync();
         return Ok(new OperationResult(true, "Роль пользователя обновлена"));
     }
 }

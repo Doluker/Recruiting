@@ -25,19 +25,11 @@ public partial class DataBaseContext : DbContext
 
     public virtual DbSet<City> Cities { get; set; }
 
-
-
     public virtual DbSet<Education> Educations { get; set; }
-
 
     public virtual DbSet<ParseJob> ParseJobs { get; set; }
 
     public virtual DbSet<ParseJobStatus> ParseJobStatuses { get; set; }
-
-
-
-
-
 
     public virtual DbSet<Position> Positions { get; set; }
 
@@ -51,10 +43,6 @@ public partial class DataBaseContext : DbContext
 
     public virtual DbSet<Source> Sources { get; set; }
 
-
-
-
-
     public virtual DbSet<User> Users { get; set; }
 
     public virtual DbSet<UserSetting> UserSettings { get; set; }
@@ -65,12 +53,9 @@ public partial class DataBaseContext : DbContext
 
     public virtual DbSet<VacancyStatus> VacancyStatuses { get; set; }
 
-    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder) 
-    { }
-
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        // NOTE: the case-insensitive unique indexes (UX_*_Name, UX_Currencies_Code, UX_Users_Email,
+        // NOTE: the case-insensitive unique indexes (UX_*_Name, UX_Users_Email,
         // UX_Users_UserName) are expression indexes - they can't be expressed in the EF Core model.
         // They are created with raw SQL, see Migrations/20261021072339_InitialCreate.cs -> CreateExpressionIndexes().
 
@@ -142,6 +127,11 @@ public partial class DataBaseContext : DbContext
                 .HasForeignKey(d => d.PositionId)
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("Candidates_PositionId_fkey");
+
+            entity.HasOne(d => d.Source).WithMany(p => p.Candidates)
+                .HasForeignKey(d => d.SourceId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("Candidates_SourceId_fkey");
         });
 
         modelBuilder.Entity<CandidateSkill>(entity =>
@@ -195,6 +185,11 @@ public partial class DataBaseContext : DbContext
             entity.HasOne(d => d.ResumeFile).WithOne(p => p.ParseJob)
                 .HasForeignKey<ParseJob>(d => d.ResumeFileId)
                 .HasConstraintName("ParseJobs_ResumeFileId_fkey");
+
+            entity.HasOne(d => d.Vacancy).WithMany(p => p.ParseJobs)
+                .HasForeignKey(d => d.VacancyId)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("ParseJobs_VacancyId_fkey");
         });
 
         modelBuilder.Entity<ParseJobStatus>(entity =>
@@ -351,9 +346,5 @@ public partial class DataBaseContext : DbContext
 
             entity.Property(e => e.Name).HasMaxLength(100);
         });
-
-        OnModelCreatingPartial(modelBuilder);
     }
-
-    partial void OnModelCreatingPartial(ModelBuilder modelBuilder);
 }

@@ -4,25 +4,188 @@
 <PageTitle>Отклики – RecruitFlow</PageTitle>
 
 <div class="workspace-wrap">
-    <!-- Top Workspace Toolbar: Vacancy Selector + Action Buttons -->
+    <!-- Tabs Switcher -->
+    <div class="ws-tabs-surface">
+        <div class="ws-tabs" role="tablist">
+            <button type="button"
+                    class="ws-tab @(_activeTab == 1 ? "active" : "")"
+                    @onclick="@(() => SwitchTabAsync(1))">
+                <span class="ws-tab-text">Вакансии</span>
+            </button>
+            <button type="button"
+                    class="ws-tab @(_activeTab == 2 ? "active" : "")"
+                    @onclick="@(() => SwitchTabAsync(2))">
+                <span class="ws-tab-text">Кандидаты и отклики</span>
+            </button>
+        </div>
+    </div>
+
+    @if (_activeTab == 1)
+    {
+        <div class="workspace-toolbar">
+            <div class="toolbar-left">
+                <div class="search-enclosed-box" style="width: 100%; max-width: 440px;">
+                    <MudIcon Icon="@Icons.Material.Outlined.Search" Size="Size.Small" Class="search-inner-icon" />
+                    <input type="text" @bind="_vacancySearch" @bind:event="oninput" placeholder="Поиск вакансии по названию или городу..." class="search-inner-input" />
+                </div>
+            </div>
+
+            <div class="toolbar-right">
+                <button type="button" class="btn-upload-resume-action" @onclick="OpenImportHhVacancyDialog">
+                    <MudIcon Icon="@Icons.Material.Outlined.TravelExplore" Size="Size.Small" />
+                    <span>Найти на hh.ru</span>
+                </button>
+                <button type="button" class="btn-upload-resume-action" @onclick="SyncWithHhAsync" disabled="@_isSyncingHh">
+                    @if (_isSyncingHh)
+                    {
+                        <LoadingSpinner Compact="true" />
+                        <span>Синхронизация...</span>
+                    }
+                    else
+                    {
+                        <MudIcon Icon="@Icons.Material.Outlined.Sync" Size="Size.Small" />
+                        <span>Синхронизировать hh.ru</span>
+                    }
+                </button>
+                <button type="button" class="btn-upload-resume-action" @onclick="OpenCreateVacancyDialog">
+                    <MudIcon Icon="@Icons.Material.Outlined.Add" Size="Size.Small" />
+                    <span>Создать вакансию</span>
+                </button>
+            </div>
+        </div>
+
+        @if (_isLoading)
+        {
+            <LoadingSpinner Text="Загрузка вакансий..." />
+        }
+        else
+        {
+            <div class="workspace-grid">
+                <div class="candidates-column">
+                    <div class="candidates-stack">
+                        @foreach (var vac in FilteredVacancies)
+                        {
+                            var isSel = vac.Id.ToString() == _selectedVacId;
+                            <div class="candidate-row-card @(isSel ? "selected" : "")" @onclick="@(() => SelectVacancyInTab(vac))">
+                                <div class="candidate-card-top">
+                                    <span class="candidate-card-role">@vac.Title</span>
+                                    <span class="candidate-card-salary">@vac.ApplicationsCount @GetResponsesWord(vac.ApplicationsCount)</span>
+                                </div>
+                                <div class="candidate-card-meta">
+                                    <span class="candidate-card-name">@FormatVacancySalary(vac)</span>
+                                    <span class="candidate-card-geo">@(vac.CityName ?? "Город не указан") · @vac.VacancyStatusName</span>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <div class="profile-column">
+                    @if (CurrentVacancy != null)
+                    {
+                        <div class="profile-main-card rf-detail-card">
+                            <div class="rf-detail-topbar">
+                                <span class="rf-detail-tag">КАРТОЧКА ВАКАНСИИ</span>
+
+                                <div class="profile-action-group">
+                                    <button type="button" class="rf-btn-download" @onclick="@(() => OpenEditVacancyDialog(CurrentVacancy))">
+                                        <MudIcon Icon="@Icons.Material.Outlined.Edit" Size="Size.Small" />
+                                        <span>Редактировать</span>
+                                    </button>
+                                    <button type="button" class="btn-profile-danger" @onclick="@(() => DeleteVacancyAsync(CurrentVacancy))">
+                                        <MudIcon Icon="@Icons.Material.Outlined.DeleteOutline" Size="Size.Small" />
+                                        <span>Удалить</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="rf-detail-header">
+                                <div class="rf-cand-head">
+                                    <div>
+                                        <h1 class="rf-cand-name-lg">@CurrentVacancy.Title</h1>
+                                        <div class="rf-cand-meta-lg">
+                                            @(CurrentVacancy.CityName ?? "Город не указан") · @CurrentVacancy.VacancyStatusName · @CurrentVacancy.SourceName
+                                        </div>
+                                    </div>
+                                    @if (CurrentVacancy.SalaryFrom > 0 || CurrentVacancy.SalaryTo > 0)
+                                    {
+                                        <div class="rf-cand-salary-lg">@FormatVacancySalary(CurrentVacancy)</div>
+                                    }
+                                    else
+                                    {
+                                        <div class="rf-cand-salary-empty">З/п не указана</div>
+                                    }
+                                </div>
+
+                                <div class="rf-cand-contacts">
+                                    <span class="rf-contact-pill">
+                                        <MudIcon Icon="@Icons.Material.Outlined.WorkOutline" Size="Size.Small" />
+                                        <span>@(CurrentVacancy.ExperienceYears.HasValue && CurrentVacancy.ExperienceYears > 0 ? $"Опыт от {CurrentVacancy.ExperienceYears} лет" : "Без опыта")</span>
+                                    </span>
+                                    <span class="rf-contact-pill">
+                                        <MudIcon Icon="@Icons.Material.Outlined.School" Size="Size.Small" />
+                                        <span>@(string.IsNullOrWhiteSpace(CurrentVacancy.EducationName) ? "Образование: не указано" : CurrentVacancy.EducationName)</span>
+                                    </span>
+                                    <span class="rf-contact-pill">
+                                        <MudIcon Icon="@Icons.Material.Outlined.PeopleOutline" Size="Size.Small" />
+                                        <span>@CurrentVacancy.ApplicationsCount @GetResponsesWord(CurrentVacancy.ApplicationsCount)</span>
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div class="rf-detail-section">
+                                <div class="rf-block-label">Требуемые навыки</div>
+                                @if (CurrentVacancy.Skills.Count > 0)
+                                {
+                                    <div class="rf-skills-wrap">
+                                        @foreach (var skill in CurrentVacancy.Skills)
+                                        {
+                                            <span class="rf-skill @(skill.IsRequired ? "rf-skill-match" : "")">
+                                                @skill.SkillName@(skill.IsRequired ? " (обяз.)" : "")
+                                            </span>
+                                        }
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="rf-muted-text">Навыки не указаны</div>
+                                }
+                            </div>
+
+                            @if (!string.IsNullOrWhiteSpace(CurrentVacancy.Description))
+                            {
+                                <div class="rf-ai-note">
+                                    <div class="rf-ai-note-title">
+                                        <MudIcon Icon="@Icons.Material.Outlined.Description" Size="Size.Small" />
+                                        <span>Описание вакансии</span>
+                                    </div>
+                                    <p class="rf-ai-note-text" style="white-space: pre-line;">@CurrentVacancy.Description</p>
+                                </div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="profile-main-card empty-card-view">
+                            <MudIcon Icon="@Icons.Material.Outlined.WorkOutline" Size="Size.Large" Class="mb-3 text-muted" />
+                            <p>Создайте вакансию или выберите её из списка слева</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    }
+    else
+    {
     <div class="workspace-toolbar">
         <div class="toolbar-left">
-            <div class="vac-selector-box">
-                <MudIcon Icon="@Icons.Material.Outlined.WorkOutline" Size="Size.Small" Class="vac-icon" />
-                <select class="vac-select-field" value="@_selectedVacId" @onchange="HandleVacancyChanged">
-                    @foreach (var vac in _vacancies)
-                    {
-                        <option value="@vac.Id">@vac.Title – @vac.ApplicationsCount @GetResponsesWord(vac.ApplicationsCount)</option>
-                    }
-                </select>
+            <div class="search-enclosed-box" style="width: 100%; max-width: 440px;">
+                <MudIcon Icon="@Icons.Material.Outlined.Search" Size="Size.Small" Class="search-inner-icon" />
+                <input type="text" @bind="SearchText" @bind:event="oninput" placeholder="Поиск по ФИО или должности..." class="search-inner-input" />
             </div>
         </div>
 
         <div class="toolbar-right">
-            <button type="button" class="btn-upload-resume-action" @onclick="OpenImportHhVacancyDialog">
-                <MudIcon Icon="@Icons.Material.Outlined.TravelExplore" Size="Size.Small" />
-                <span>Найти на hh.ru</span>
-            </button>
             <button type="button" class="btn-upload-resume-action" @onclick="SyncWithHhAsync" disabled="@_isSyncingHh">
                 @if (_isSyncingHh)
                 {
@@ -39,10 +202,6 @@
                 <MudIcon Icon="@Icons.Material.Outlined.UploadFile" Size="Size.Small" />
                 <span>Загрузить резюме</span>
             </button>
-            <button type="button" class="btn-upload-resume-action" @onclick="OpenCreateVacancyDialog">
-                <MudIcon Icon="@Icons.Material.Outlined.Add" Size="Size.Small" />
-                <span>Создать вакансию</span>
-            </button>
         </div>
     </div>
 
@@ -54,13 +213,8 @@
     {
         <!-- Main Workspace Split Grid -->
         <div class="workspace-grid">
-            <!-- Left: Search & Candidates List -->
+            <!-- Left: Candidates List -->
             <div class="candidates-column">
-                <div class="search-enclosed-box">
-                    <MudIcon Icon="@Icons.Material.Outlined.Search" Size="Size.Small" Class="search-inner-icon" />
-                    <input type="text" @bind="SearchText" @bind:event="oninput" placeholder="Поиск по ФИО или должности..." class="search-inner-input" />
-                </div>
-
                 <div class="candidates-stack">
                     @foreach (var c in PagedList)
                     {
@@ -109,7 +263,7 @@
                                 {
                                     <a href="@($"/api/resumes/{CurrentCand.LatestResumeFileId}/download")" target="_blank" class="rf-btn-download">
                                         <MudIcon Icon="@Icons.Material.Outlined.Download" Size="Size.Small" />
-                                        <span>Скачать PDF</span>
+                                        <span>Скачать резюме</span>
                                     </a>
                                 }
                                 @if (CurrentCand.IsFromPool)
@@ -129,6 +283,10 @@
                                         <span>Отказ</span>
                                     </button>
                                 }
+                                <button type="button" class="btn-profile-danger" title="Удалить кандидата" @onclick="@(() => DeleteCandidateAsync(CurrentCand))">
+                                    <MudIcon Icon="@Icons.Material.Outlined.DeleteOutline" Size="Size.Small" />
+                                    <span>Удалить</span>
+                                </button>
                             </div>
                         </div>
 
@@ -271,7 +429,7 @@
                                                     <span class="rf-exp-period">@exp.StartDate – @FormatEndDate(exp.EndDate)</span>
                                                 </div>
                                                 <div class="rf-exp-company">
-                                                    @exp.CompanyPlaceholder@(!string.IsNullOrEmpty(exp.Location) ? $" · {exp.Location}" : "")
+                                                    @exp.CompanyPlaceholder@(!string.IsNullOrEmpty(exp.Location) ? $" · {FormatLocation(exp.Location)}" : "")
                                                 </div>
                                                 @if (exp.KeyMetrics.Count > 0)
                                                 {
@@ -389,6 +547,7 @@
             </div>
         </div>
     }
+    }
 </div>
 
 @code {
@@ -406,6 +565,18 @@
         return level.Trim().Equals("native", StringComparison.OrdinalIgnoreCase)
             ? "Носитель"
             : level;
+    }
+
+    private static string FormatLocation(string? location)
+    {
+        if (string.IsNullOrWhiteSpace(location)) return string.Empty;
+
+        var result = location.Trim();
+        result = System.Text.RegularExpressions.Regex.Replace(result, @"\b(on-site|onsite|office)\b", "Офис", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        result = System.Text.RegularExpressions.Regex.Replace(result, @"\bremote\b", "Удалённо", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        result = System.Text.RegularExpressions.Regex.Replace(result, @"\bhybrid\b", "Гибрид", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        result = System.Text.RegularExpressions.Regex.Replace(result, @"\brelocation\b", "Релокация", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        return result;
     }
 
     private static string FormatCurrency(string? currency) => currency?.Trim().ToUpperInvariant() switch

@@ -78,22 +78,4 @@ namespace Recruiting.Shared.DTOs
         int PageSize = 20,
         string Sort = "createdAt",
         SortDirectionEnum Direction = SortDirectionEnum.Desc);
-
-    /// <summary>
-    /// Результат матчинга резюме на вакансию.
-    /// Оценки 0..100 — как в CK_Applications_Score.
-    /// </summary>
-    public record CandidateMatchDTO(
-        int CandidateId,
-        string? Surname,
-        string? Name,
-        string? Email,
-        string? Phone,
-        decimal? SkillsScore,
-        decimal? ExperienceScore,
-        decimal? EducationScore,
-        decimal? TotalScore,
-        List<string> MatchedSkills,
-        List<string> MissingSkills);
-
 }

@@ -5,15 +5,15 @@ services:
     container_name: recruiting_postgres
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${DB_NAME:-recruiting_db}
-      POSTGRES_USER: ${DB_USER:-postgres}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
     ports:
       - "5433:5432"
     volumes:
       - pg_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres} -d ${DB_NAME:-recruiting_db}"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -43,10 +43,10 @@ services:
       - garage
     environment:
       - GARAGE_ADMIN_URL=http://garage:3903
-      - GARAGE_ADMIN_TOKEN=garage-admin-token-12345
-      - STORAGE_ACCESS_KEY=${STORAGE_ACCESS_KEY:-GK000000000000000000000001}
-      - STORAGE_SECRET_KEY=${STORAGE_SECRET_KEY:-0000000000000000000000000000000000000000000000000000000000000001}
-      - STORAGE_BUCKET=resumes
+      - GARAGE_ADMIN_TOKEN=${GARAGE_ADMIN_TOKEN}
+      - STORAGE_ACCESS_KEY=${Storage__AccessKey}
+      - STORAGE_SECRET_KEY=${Storage__SecretKey}
+      - STORAGE_BUCKET=${Storage__BucketName}
     volumes:
       - ./garage-init.py:/garage-init.py:ro
     command: ["python", "/garage-init.py"]
@@ -59,8 +59,8 @@ services:
     container_name: recruiting_rabbitmq
     restart: unless-stopped
     environment:
-      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-guest}
-      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS:-guest}
+      RABBITMQ_DEFAULT_USER: ${RabbitMq__UserName}
+      RABBITMQ_DEFAULT_PASS: ${RabbitMq__Password}
     ports:
       - "5672:5672"   # AMQP
       - "15672:15672" # Веб-панель управления RabbitMQ
@@ -80,10 +80,18 @@ services:
       dockerfile: Dockerfile
     container_name: recruiting_nlp
     restart: unless-stopped
-    env_file:
-      - .env
+    environment:
+      - ENABLE_NLP_SWAGGER=${ENABLE_NLP_SWAGGER:-false}
+      - LLM_API_KEY=${LLM_API_KEY:-api-key}
+      - LLM_BASE_URL=${LLM_BASE_URL:-https://localhost:1488/v1}
+      - LLM_MODEL=${LLM_MODEL:-gigachat}
     ports:
       - "8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
     networks:
       - recruiting_net
 
@@ -95,26 +103,29 @@ services:
     container_name: recruiting_web
     restart: unless-stopped
     environment:
-      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT:-Production}
       - ASPNETCORE_HTTP_PORTS=8080
+      - Swagger__Enabled=${ENABLE_WEB_SWAGGER}
       - Admin__Email=${Admin__Email}
       - Admin__UserName=${Admin__UserName}
       - Admin__Password=${Admin__Password}
-      # Переопределяем строку подключения внутри Docker-сети:
-      - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=${DB_NAME:-recruiting_db};Username=${DB_USER:-postgres};Password=${DB_PASSWORD:-postgres}
-      # Настройки Garage (S3) внутри Docker-сети:
+      # Переопределяем адреса сервисов для внутренней Docker-сети:
+      - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=${DB_NAME};Username=${DB_USER};Password=${DB_PASSWORD}
       - Storage__ServiceUrl=http://garage:3900
-      - Storage__AccessKey=${STORAGE_ACCESS_KEY:-GK000000000000000000000001}
-      - Storage__SecretKey=${STORAGE_SECRET_KEY:-0000000000000000000000000000000000000000000000000000000000000001}
-      - Storage__BucketName=resumes
-      - Storage__Region=garage
-      # Настройки RabbitMQ внутри Docker-сети:
+      - Storage__AccessKey=${Storage__AccessKey}
+      - Storage__SecretKey=${Storage__SecretKey}
+      - Storage__BucketName=${Storage__BucketName}
+      - Storage__Region=${Storage__Region}
       - RabbitMq__HostName=rabbitmq
       - RabbitMq__Port=5672
-      - RabbitMq__UserName=${RABBITMQ_USER:-guest}
-      - RabbitMq__Password=${RABBITMQ_PASS:-guest}
-      - RabbitMq__QueueName=resume-parsing
+      - RabbitMq__UserName=${RabbitMq__UserName}
+      - RabbitMq__Password=${RabbitMq__Password}
+      - RabbitMq__QueueName=${RabbitMq__QueueName}
       - NlpService__BaseUrl=http://nlp:8000
+      - NlpService__TimeoutSeconds=${NlpService__TimeoutSeconds}
+      - Hh__ClientId=${Hh__ClientId}
+      - Hh__ClientSecret=${Hh__ClientSecret}
+      - Hh__RedirectUri=${DOCKER_HH_REDIRECT_URI}
       - DATA_PROTECTION_KEYS_PATH=/app/dpkeys
     ports:
       - "5000:8080"
@@ -128,7 +139,7 @@ services:
       garage-init:
         condition: service_completed_successfully
       nlp:
-        condition: service_started
+        condition: service_healthy
     networks:
       - recruiting_net
 

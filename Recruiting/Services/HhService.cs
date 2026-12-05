@@ -28,8 +28,10 @@ public class HhService : IHhService
     private readonly HhOptions _hhOptions;
     private readonly IDataProtector _stateProtector;
     private readonly IHttpContextAccessor _httpContextAccessor;
+    private string? _lastAppTokenError;
     private static string? _cachedAppToken;
     private static DateTime _appTokenExpiresAt;
+    private static readonly SemaphoreSlim _appTokenLock = new(1, 1);
 
     public HhService(
         HttpClient http,
@@ -56,7 +58,7 @@ public class HhService : IHhService
     public async Task<HhStatusDTO> GetStatusAsync(CancellationToken ct = default)
     {
         var userId = _currentUser.UserId ?? throw new UnauthorizedAccessException();
-        var token = await _userSettings.GetDecryptedHhTokenAsync(userId, ct);
+        var token = await TryGetDecryptedTokenAsync(userId, ct);
 
         if (string.IsNullOrWhiteSpace(token))
         {
@@ -101,7 +103,7 @@ public class HhService : IHhService
     public async Task<HhPublicVacancySearchResult> SearchPublicVacanciesAsync(string query, int page = 1, int perPage = 10, CancellationToken ct = default)
     {
         var userId = _currentUser.UserId;
-        var userToken = userId.HasValue ? await _userSettings.GetDecryptedHhTokenAsync(userId.Value, ct) : null;
+        var userToken = userId.HasValue ? await TryGetDecryptedTokenAsync(userId.Value, ct) : null;
         var token = !string.IsNullOrWhiteSpace(userToken) ? userToken : await GetAppTokenAsync(ct);
         var q = string.IsNullOrWhiteSpace(query) ? "Разработчик" : query.Trim();
         var safePerPage = Math.Clamp(perPage, 1, 50);
@@ -201,8 +203,10 @@ public class HhService : IHhService
         if (string.IsNullOrWhiteSpace(hhVacancyId))
             return (false, "Не указан идентификатор вакансии hh.ru", null);
 
-        var userToken = await _userSettings.GetDecryptedHhTokenAsync(userId, ct);
-        using var vacDoc = await SendGetAsync($"vacancies/{Uri.EscapeDataString(hhVacancyId.Trim())}", userToken, ct) ?? await SendGetAsync($"vacancies/{Uri.EscapeDataString(hhVacancyId.Trim())}", await GetAppTokenAsync(ct), ct);
+        var userToken = await TryGetDecryptedTokenAsync(userId, ct);
+        var vacPath = $"vacancies/{Uri.EscapeDataString(hhVacancyId.Trim())}";
+        using var vacDoc = (!string.IsNullOrWhiteSpace(userToken) ? await SendGetAsync(vacPath, userToken, ct) : null)
+            ?? await SendGetAsync(vacPath, await GetAppTokenAsync(ct), ct);
         if (vacDoc == null)
             return (false, "Не удалось получить вакансию с публичного API hh.ru", null);
 
@@ -221,7 +225,7 @@ public class HhService : IHhService
     public async Task<HhSyncResultDTO> SyncAsync(CancellationToken ct = default)
     {
         var userId = _currentUser.UserId ?? throw new UnauthorizedAccessException();
-        var token = await _userSettings.GetDecryptedHhTokenAsync(userId, ct);
+        var token = await TryGetDecryptedTokenAsync(userId, ct);
 
         if (string.IsNullOrWhiteSpace(token))
         {
@@ -269,6 +273,8 @@ public class HhService : IHhService
 
             if (negDoc == null || !negDoc.RootElement.TryGetProperty("items", out var negItems) || negItems.ValueKind != JsonValueKind.Array)
                 continue;
+
+            Vacancy? vacWithSkills = null;
 
             foreach (var neg in negItems.EnumerateArray())
             {
@@ -326,11 +332,11 @@ public class HhService : IHhService
                     candidate = new Candidate
                     {
                         OwnerId = userId,
-                        Surname = lastName,
-                        Name = firstName,
-                        Patronymic = middleName,
-                        Email = email,
-                        Phone = phone,
+                        Surname = Truncate(lastName, 100),
+                        Name = Truncate(firstName, 100),
+                        Patronymic = Truncate(middleName, 100),
+                        Email = Truncate(email, 100),
+                        Phone = Truncate(phone, 100),
                         CityId = candCityId,
                         PositionId = posId,
                         ExperienceYears = candExpYears,
@@ -367,7 +373,7 @@ public class HhService : IHhService
                 var appExists = await _db.Applications.AnyAsync(a => a.VacancyId == vacancy.Id && a.CandidateId == candidate.Id, ct);
                 if (!appExists)
                 {
-                    var vacWithSkills = await _db.Vacancies
+                    vacWithSkills ??= await _db.Vacancies
                         .Include(v => v.VacancySkills).ThenInclude(vs => vs.Skill)
                         .FirstAsync(v => v.Id == vacancy.Id, ct);
 
@@ -409,15 +415,15 @@ public class HhService : IHhService
         if (string.IsNullOrWhiteSpace(title)) title = $"Вакансия hh.ru #{hhVacId}";
 
         var rawDesc = vacRoot.TryGetProperty("description", out var dEl) ? dEl.GetString() : null;
-        var description = string.IsNullOrWhiteSpace(rawDesc)
-            ? null
-            : WebUtility.HtmlDecode(Regex.Replace(rawDesc, "<[^>]+>", " ")).Trim();
+        var description = FormatHhDescription(rawDesc);
 
         int? salaryFrom = null, salaryTo = null;
         if (vacRoot.TryGetProperty("salary", out var salEl) && salEl.ValueKind == JsonValueKind.Object)
         {
             if (salEl.TryGetProperty("from", out var sf) && sf.ValueKind == JsonValueKind.Number) salaryFrom = sf.GetInt32();
             if (salEl.TryGetProperty("to", out var st) && st.ValueKind == JsonValueKind.Number) salaryTo = st.GetInt32();
+            if (salaryFrom.HasValue && salaryTo.HasValue && salaryFrom > salaryTo)
+                (salaryFrom, salaryTo) = (salaryTo, salaryFrom);
         }
 
         int? cityId = null;
@@ -451,7 +457,7 @@ public class HhService : IHhService
             vacancy = new Vacancy
             {
                 OwnerId = userId,
-                Title = title,
+                Title = title.Length > 200 ? title[..200] : title,
                 Description = description,
                 VacancyStatusId = (int)VacancyStatusEnum.Active,
                 CityId = cityId,
@@ -469,7 +475,7 @@ public class HhService : IHhService
         }
         else
         {
-            vacancy.Title = title;
+            vacancy.Title = title.Length > 200 ? title[..200] : title;
             vacancy.Description = description;
             vacancy.CityId = cityId;
             vacancy.SalaryFrom = salaryFrom;
@@ -491,8 +497,9 @@ public class HhService : IHhService
                     vacancy.VacancySkills.Add(new VacancySkill { SkillId = skillId, IsRequired = true });
                 }
             }
-            await _db.SaveChangesAsync(ct);
         }
+
+        await _db.SaveChangesAsync(ct);
 
         return (vacancy, created);
     }
@@ -511,15 +518,17 @@ public class HhService : IHhService
             _logger.LogWarning("hh.ru GET {Url} returned {Code}: {Body}", relativeUrl, (int)resp.StatusCode, errBody);
             return null;
         }
-        var stream = await resp.Content.ReadAsStreamAsync(ct);
+        await using var stream = await resp.Content.ReadAsStreamAsync(ct);
         return await JsonDocument.ParseAsync(stream, cancellationToken: ct);
     }
 
     private async Task<int> GetOrCreateCityIdAsync(string name, CancellationToken ct)
     {
-        var existing = await _db.Cities.FirstOrDefaultAsync(c => c.Name.ToLower() == name.ToLower(), ct);
+        var trimmed = name.Trim();
+        if (trimmed.Length > 200) trimmed = trimmed[..200];
+        var existing = await _db.Cities.FirstOrDefaultAsync(c => c.Name.ToLower() == trimmed.ToLower(), ct);
         if (existing != null) return existing.Id;
-        var city = new City { Name = name };
+        var city = new City { Name = trimmed };
         _db.Cities.Add(city);
         await _db.SaveChangesAsync(ct);
         return city.Id;
@@ -527,9 +536,11 @@ public class HhService : IHhService
 
     private async Task<int> GetOrCreatePositionIdAsync(string name, CancellationToken ct)
     {
-        var existing = await _db.Positions.FirstOrDefaultAsync(p => p.Name.ToLower() == name.ToLower(), ct);
+        var trimmed = name.Trim();
+        if (trimmed.Length > 100) trimmed = trimmed[..100];
+        var existing = await _db.Positions.FirstOrDefaultAsync(p => p.Name.ToLower() == trimmed.ToLower(), ct);
         if (existing != null) return existing.Id;
-        var pos = new Position { Name = name };
+        var pos = new Position { Name = trimmed };
         _db.Positions.Add(pos);
         await _db.SaveChangesAsync(ct);
         return pos.Id;
@@ -537,9 +548,11 @@ public class HhService : IHhService
 
     private async Task<int> GetOrCreateSkillIdAsync(string name, CancellationToken ct)
     {
-        var existing = await _db.Skills.FirstOrDefaultAsync(s => s.Name.ToLower() == name.ToLower(), ct);
+        var trimmed = name.Trim();
+        if (trimmed.Length > 100) trimmed = trimmed[..100];
+        var existing = await _db.Skills.FirstOrDefaultAsync(s => s.Name.ToLower() == trimmed.ToLower(), ct);
         if (existing != null) return existing.Id;
-        var skill = new Skill { Name = name };
+        var skill = new Skill { Name = trimmed };
         _db.Skills.Add(skill);
         await _db.SaveChangesAsync(ct);
         return skill.Id;
@@ -580,8 +593,11 @@ public class HhService : IHhService
             var rawState = _stateProtector.Unprotect(state);
             var parts = rawState.Split(':');
             isLoginFlow = parts[0] == "login";
-            if (!isLoginFlow && (parts.Length < 2 || !int.TryParse(parts[1], out linkUserId)))
+            if (!isLoginFlow && (parts.Length < 3 || !int.TryParse(parts[1], out linkUserId)))
                 return (false, false, null, "Некорректный state");
+            if (parts.Length < 2 || !long.TryParse(parts[^1], out var issuedAt) ||
+                DateTimeOffset.UtcNow.ToUnixTimeSeconds() - issuedAt > 900)
+                return (false, false, null, "Срок действия ссылки авторизации истёк");
         }
         catch
         {
@@ -685,20 +701,58 @@ public class HhService : IHhService
         var redirect = string.Equals(roleName, "Admin", StringComparison.OrdinalIgnoreCase) ? "/admin" : "/workspace";
         return (true, true, redirect, null);
     }
-    private string? _lastAppTokenError;
+
+    private static string? Truncate(string? value, int maxLength) =>
+        string.IsNullOrEmpty(value) || value.Length <= maxLength ? value : value[..maxLength];
+
+    private async Task<string?> TryGetDecryptedTokenAsync(int userId, CancellationToken ct)
+    {
+        try
+        {
+            return await _userSettings.GetDecryptedHhTokenAsync(userId, ct);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Не удалось расшифровать токен hh.ru для пользователя #{UserId}", userId);
+            return null;
+        }
+    }
+
+    private static string? FormatHhDescription(string? rawHtml)
+    {
+        if (string.IsNullOrWhiteSpace(rawHtml))
+            return null;
+
+        var s = Regex.Replace(rawHtml, @"<\s*br\s*/?\s*>", "\n", RegexOptions.IgnoreCase);
+        s = Regex.Replace(s, @"</\s*(?:p|div|h[1-6]|ul|ol)\s*>", "\n", RegexOptions.IgnoreCase);
+        s = Regex.Replace(s, @"<\s*li[^>]*>", "\n• ", RegexOptions.IgnoreCase);
+        s = Regex.Replace(s, @"</\s*li\s*>", "", RegexOptions.IgnoreCase);
+        s = Regex.Replace(s, @"<[^>]+>", " ");
+        s = WebUtility.HtmlDecode(s);
+
+        var lines = s.Split('\n')
+            .Select(line => Regex.Replace(line, @"[ \t\r]+", " ").Trim());
+        var normalized = string.Join("\n", lines);
+        normalized = Regex.Replace(normalized, @"\n{3,}", "\n\n").Trim();
+
+        return string.IsNullOrWhiteSpace(normalized) ? null : normalized;
+    }
 
     private async Task<string?> GetAppTokenAsync(CancellationToken ct)
     {
-        if (!string.IsNullOrWhiteSpace(_cachedAppToken) && DateTime.UtcNow < _appTokenExpiresAt)
-            return _cachedAppToken;
-
-        if (string.IsNullOrWhiteSpace(_hhOptions.ClientId) || string.IsNullOrWhiteSpace(_hhOptions.ClientSecret))
-        {
-            _lastAppTokenError = "Hh__ClientId / Hh__ClientSecret не заданы";
-            return null;
-        }
-
+        await _appTokenLock.WaitAsync(ct);
         try
+        {
+            if (!string.IsNullOrWhiteSpace(_cachedAppToken) && DateTime.UtcNow < _appTokenExpiresAt)
+                return _cachedAppToken;
+
+            if (string.IsNullOrWhiteSpace(_hhOptions.ClientId) || string.IsNullOrWhiteSpace(_hhOptions.ClientSecret))
+            {
+                _lastAppTokenError = "Hh__ClientId / Hh__ClientSecret не заданы";
+                return null;
+            }
+
+            try
         {
             using var form = new FormUrlEncodedContent(new Dictionary<string, string>
             {
@@ -730,11 +784,16 @@ public class HhService : IHhService
             }
             return _cachedAppToken;
         }
-        catch (Exception ex)
+            catch (Exception ex)
+            {
+                _lastAppTokenError = ex.Message;
+                _logger.LogWarning(ex, "Не удалось получить app-токен hh.ru");
+                return null;
+            }
+        }
+        finally
         {
-            _lastAppTokenError = ex.Message;
-            _logger.LogWarning(ex, "Не удалось получить app-токен hh.ru");
-            return null;
+            _appTokenLock.Release();
         }
     }
 }

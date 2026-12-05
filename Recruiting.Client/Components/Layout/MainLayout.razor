@@ -14,6 +14,13 @@
         <div class="header-inner">
             <!-- Left: Brand Logo & Title -->
             <div class="d-flex align-center gap-6 min-w-0">
+                <button type="button"
+                        class="mobile-burger-btn d-flex d-md-none"
+                        @onclick="ToggleMobileMenu"
+                        aria-label="Открыть меню"
+                        aria-expanded="@_mobileMenuOpen">
+                    <MudIcon Icon="@(_mobileMenuOpen ? Icons.Material.Rounded.Close : Icons.Material.Rounded.Menu)" Size="Size.Medium" />
+                </button>
                 <a href="/" class="brand-link shrink-0" title="RecruitFlow">
                     <img src="images/logo.png" alt="RecruitFlow" class="brand-logo-img" />
                     <span class="brand-name">Recruit<span class="brand-name-accent">Flow</span></span>
@@ -43,11 +50,11 @@
                                 <div class="avatar-circle">
                                     @if (!string.IsNullOrEmpty(_avatarUrl))
                                     {
-                                        <img src="@_avatarUrl" alt="Avatar" class="avatar-circle-img" />
+                                        <img src="@GetAvatarSrc()" alt="Avatar" class="avatar-circle-img" />
                                     }
                                     else
                                     {
-                                        @(auth.User.Identity?.Name?.Substring(0, 1).ToUpper() ?? "U")
+                                        @GetUserInitial(auth.User.Identity?.Name)
                                     }
                                 </div>
                                 <span class="profile-name d-none d-sm-inline">@auth.User.Identity?.Name</span>
@@ -82,13 +89,54 @@
                         </div>
                     </Authorized>
                     <NotAuthorized>
-                        <a href="login" class="btn-auth-outline">Войти</a>
-                        <a href="register" class="btn-auth-solid">Регистрация</a>
+                        <a href="login" class="btn-auth-outline d-none d-md-inline-flex">Войти</a>
+                        <a href="register" class="btn-auth-solid d-none d-md-inline-flex">Регистрация</a>
                     </NotAuthorized>
                 </AuthorizeView>
             </div>
         </div>
     </header>
+
+    @if (_mobileMenuOpen)
+    {
+        <div class="dropdown-backdrop d-md-none" @onclick="CloseMobileMenu"></div>
+        <nav class="mobile-nav-drawer d-md-none" aria-label="Мобильное меню">
+            <a href="/" class="mobile-nav-link" @onclick="CloseMobileMenu">
+                <MudIcon Icon="@Icons.Material.Outlined.Home" Size="Size.Small" />
+                <span>Главная</span>
+            </a>
+            <AuthorizeView Roles="HR">
+                <Authorized>
+                    <a href="workspace" class="mobile-nav-link" @onclick="CloseMobileMenu">
+                        <MudIcon Icon="@Icons.Material.Outlined.ViewKanban" Size="Size.Small" />
+                        <span>Отклики</span>
+                    </a>
+                </Authorized>
+            </AuthorizeView>
+            <AuthorizeView Roles="Admin">
+                <Authorized>
+                    <a href="admin" class="mobile-nav-link" @onclick="CloseMobileMenu">
+                        <MudIcon Icon="@Icons.Material.Outlined.AdminPanelSettings" Size="Size.Small" />
+                        <span>Администрирование</span>
+                    </a>
+                </Authorized>
+            </AuthorizeView>
+
+            <AuthorizeView>
+                <NotAuthorized>
+                    <div class="mobile-nav-divider"></div>
+                    <a href="login" class="mobile-nav-link" @onclick="CloseMobileMenu">
+                        <MudIcon Icon="@Icons.Material.Outlined.Login" Size="Size.Small" />
+                        <span>Войти</span>
+                    </a>
+                    <a href="register" class="mobile-nav-link accent" @onclick="CloseMobileMenu">
+                        <MudIcon Icon="@Icons.Material.Outlined.PersonAdd" Size="Size.Small" />
+                        <span>Регистрация</span>
+                    </a>
+                </NotAuthorized>
+            </AuthorizeView>
+        </nav>
+    }
 
     <!-- Main Content Area -->
     <main class="app-main">
@@ -126,7 +174,9 @@
                     <div class="footer-col-title">Навигация</div>
                     <ul class="footer-links">
                         <li><a href="/">Главная страница</a></li>
-                        <li><a href="workspace">Отклики соискателей</a></li>
+                        <AuthorizeView Roles="HR">
+                            <li><a href="workspace">Отклики соискателей</a></li>
+                        </AuthorizeView>
                     </ul>
                 </div>
 

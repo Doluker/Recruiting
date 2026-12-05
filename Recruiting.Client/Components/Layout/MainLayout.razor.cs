@@ -11,7 +11,9 @@ namespace Recruiting.Client.Components.Layout
         [CascadingParameter] private Task<AuthenticationState>? AuthStateTask { get; set; }
 
         private bool _profileMenuOpen = false;
+        private bool _mobileMenuOpen = false;
         private string? _avatarUrl;
+        private long _avatarVersion = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 
         private string? CurrentBreadcrumbTitle
         {
@@ -46,6 +48,7 @@ namespace Recruiting.Client.Components.Layout
         private void HandleLocationChanged(object? sender, LocationChangedEventArgs e)
         {
             _profileMenuOpen = false;
+            _mobileMenuOpen = false;
             InvokeAsync(StateHasChanged);
         }
 
@@ -65,8 +68,15 @@ namespace Recruiting.Client.Components.Layout
         private void HandleAvatarChanged(string? avatarUrl)
         {
             _avatarUrl = avatarUrl;
+            _avatarVersion = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             InvokeAsync(StateHasChanged);
         }
+
+        private string GetAvatarSrc() =>
+            string.IsNullOrEmpty(_avatarUrl) ? string.Empty : $"{_avatarUrl}?v={_avatarVersion}";
+
+        private static string GetUserInitial(string? name) =>
+            !string.IsNullOrEmpty(name) ? name[..1].ToUpperInvariant() : "U";
 
         public void Dispose()
         {
@@ -74,8 +84,21 @@ namespace Recruiting.Client.Components.Layout
             Navigation.LocationChanged -= HandleLocationChanged;
         }
 
-        private void ToggleProfileMenu() => _profileMenuOpen = !_profileMenuOpen;
+        private void ToggleProfileMenu()
+        {
+            _mobileMenuOpen = false;
+            _profileMenuOpen = !_profileMenuOpen;
+        }
+
         private void CloseProfileMenu() => _profileMenuOpen = false;
+
+        private void ToggleMobileMenu()
+        {
+            _profileMenuOpen = false;
+            _mobileMenuOpen = !_mobileMenuOpen;
+        }
+
+        private void CloseMobileMenu() => _mobileMenuOpen = false;
 
         private async Task HandleLogout()
         {

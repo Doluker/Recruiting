@@ -8,6 +8,7 @@ using Recruiting.Interfaces;
 using Recruiting.Models;
 using Recruiting.Options;
 using Recruiting.Services;
+using Recruiting.Shared.DTOs;
 using Recruiting.Shared.Enums;
 using Recruiting.Shared.Helpers;
 
@@ -61,24 +62,43 @@ namespace Recruiting.Background
                     var consumer = new AsyncEventingBasicConsumer(channel);
                     consumer.ReceivedAsync += async (_, ea) =>
                     {
-                        var json = Encoding.UTF8.GetString(ea.Body.ToArray());
-                        var msg = JsonSerializer.Deserialize<ParseJobMessage>(json);
+                        try
+                        {
+                            var json = Encoding.UTF8.GetString(ea.Body.ToArray());
+                            var msg = JsonSerializer.Deserialize<ParseJobMessage>(json);
 
-                        if (msg == null)
-                        {
-                            await channel.BasicAckAsync(ea.DeliveryTag, false, stoppingToken);
-                            return;
-                        }
+                            if (msg == null)
+                            {
+                                await channel.BasicAckAsync(ea.DeliveryTag, false, stoppingToken);
+                                return;
+                            }
 
-                        var ack = await ProcessJobAsync(msg.ParseJobId, stoppingToken);
-                        if (ack)
-                        {
-                            await channel.BasicAckAsync(ea.DeliveryTag, false, stoppingToken);
+                            var ack = await ProcessJobAsync(msg.ParseJobId, stoppingToken);
+                            if (ack)
+                            {
+                                await channel.BasicAckAsync(ea.DeliveryTag, false, stoppingToken);
+                            }
+                            else
+                            {
+                                await Task.Delay(TimeSpan.FromSeconds(3), stoppingToken);
+                                await channel.BasicNackAsync(ea.DeliveryTag, false, requeue: true, stoppingToken);
+                            }
                         }
-                        else
+                        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
                         {
-                            await Task.Delay(TimeSpan.FromSeconds(3), stoppingToken);
-                            await channel.BasicNackAsync(ea.DeliveryTag, false, requeue: true, stoppingToken);
+                            // Идёт остановка приложения — сообщение вернётся в очередь после закрытия канала
+                        }
+                        catch (Exception ex)
+                        {
+                            _logger.LogError(ex, "Ошибка в обработчике RabbitMQ-сообщения (DeliveryTag={DeliveryTag}).", ea.DeliveryTag);
+                            try
+                            {
+                                await channel.BasicNackAsync(ea.DeliveryTag, false, requeue: false, stoppingToken);
+                            }
+                            catch (Exception nackEx)
+                            {
+                                _logger.LogWarning(nackEx, "Не удалось отправить BasicNack для DeliveryTag={DeliveryTag}.", ea.DeliveryTag);
+                            }
                         }
                     };
 
@@ -97,12 +117,19 @@ namespace Recruiting.Background
                 catch (Exception ex)
                 {
                     _logger.LogError(ex, "RabbitMQ connection error, retrying in 5s...");
-                    await Task.Delay(TimeSpan.FromSeconds(5), stoppingToken);
+                    try
+                    {
+                        await Task.Delay(TimeSpan.FromSeconds(5), stoppingToken);
+                    }
+                    catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+                    {
+                        break;
+                    }
                 }
             }
         }
 
-        private async Task<bool> ProcessJobAsync(int parseJobId, CancellationToken ct)
+        internal async Task<bool> ProcessJobAsync(int parseJobId, CancellationToken ct)
         {
             using var scope = _serviceProvider.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<DataBaseContext>();
@@ -115,6 +142,7 @@ namespace Recruiting.Background
                 .FirstOrDefaultAsync(j => j.Id == parseJobId, ct);
 
             if (job == null) return true;
+            if (job.ParseJobStatusId == (int)ParseJobStatusEnum.Completed) return true;
 
             job.ParseJobStatusId = (int)ParseJobStatusEnum.Running;
             job.StartedAt = DateTime.UtcNow;
@@ -125,208 +153,262 @@ namespace Recruiting.Background
             {
                 _logger.LogInformation("Обработка резюме #{ResumeFileId} (попытка {Attempt})...", job.ResumeFileId, job.Attempts);
 
+                if (job.ResumeFile.ContentTypeId is not ((int)ResumeContentTypeEnum.Pdf or (int)ResumeContentTypeEnum.Docx))
+                {
+                    job.ParseJobStatusId = (int)ParseJobStatusEnum.NeedsManualReview;
+                    job.Error = "Автоматический парсинг поддерживается только для PDF и DOCX-файлов.";
+                    job.FinishedAt = DateTime.UtcNow;
+                    await db.SaveChangesAsync(ct);
+                    return true;
+                }
+
                 await using var pdfStream = await storage.DownloadAsync(job.ResumeFile.ObjectKey, ct);
-                var text = await extractor.ExtractTextAsync(pdfStream, ct);
+                var text = job.ResumeFile.ContentTypeId == (int)ResumeContentTypeEnum.Docx
+                    ? await extractor.ExtractDocxTextAsync(pdfStream, ct)
+                    : await extractor.ExtractTextAsync(pdfStream, ct);
 
                 if (string.IsNullOrWhiteSpace(text))
                 {
                     job.ParseJobStatusId = (int)ParseJobStatusEnum.NeedsManualReview;
-                    job.Error = "В PDF отсутствует текстовый слой (возможно, скан).";
+                    job.Error = job.ResumeFile.ContentTypeId == (int)ResumeContentTypeEnum.Docx
+                        ? "В DOCX-файле не найден извлекаемый текст."
+                        : "В PDF отсутствует текстовый слой (возможно, скан).";
+                    job.FinishedAt = DateTime.UtcNow;
+                    await db.SaveChangesAsync(ct);
+                    return true;
                 }
-                else
+
+                // 1. Отправляем сырой текст в Python NLP + LLM сервис
+                var nlpResult = await nlpClient.ParseResumeAsync(text, ct);
+                var data = nlpResult.Response;
+
+                // 2. Все изменения в БД выполняем в транзакции, чтобы не плодить дубли при ретраях
+                await using var tx = await db.Database.BeginTransactionAsync(ct);
+
+                if (job.ResumeFile.CandidateId == null)
                 {
-                    // 1. Отправляем сырой текст в Python NLP + LLM сервис
-                    var nlpResult = await nlpClient.ParseResumeAsync(text, ct);
-                    var data = nlpResult.Response;
-                    var pii = data.PiiVault;
-                    var profile = data.CandidateProfile;
-
-                    // 2. Создаем карточку кандидата (если файл еще не привязан)
-                    if (job.ResumeFile.CandidateId == null)
-                    {
-                        var candidate = new Candidate
-                        {
-                            OwnerId = job.ResumeFile.OwnerId,
-                            Surname = pii.LastName,
-                            Name = pii.FirstName,
-                            Patronymic = pii.Patronymic,
-                            Email = pii.Contacts.Emails.FirstOrDefault(),
-                            Phone = pii.Contacts.Phones.FirstOrDefault(),
-                            ExperienceYears = (int)Math.Round(profile.TotalExperienceYears),
-                            SourceId = (int)SourceEnum.Manual,
-                            SourceUrl = pii.Contacts.Github ?? pii.Contacts.Linkedin ?? pii.Contacts.Telegram,
-                            CreatedAt = DateTime.UtcNow,
-                            UpdatedAt = DateTime.UtcNow
-                        };
-
-                        // Подбор или создание должности
-                        if (!string.IsNullOrWhiteSpace(profile.TargetPosition))
-                        {
-                            var posName = profile.TargetPosition.Trim();
-                            var position = await db.Positions
-                                .FirstOrDefaultAsync(p => p.Name.ToLower() == posName.ToLower(), ct);
-                            if (position == null)
-                            {
-                                position = new Position { Name = posName };
-                                db.Positions.Add(position);
-                                await db.SaveChangesAsync(ct);
-                            }
-                            candidate.PositionId = position.Id;
-                        }
-
-                        // Подбор города
-                        if (!string.IsNullOrWhiteSpace(profile.Logistics?.CurrentCity))
-                        {
-                            var cityName = profile.Logistics.CurrentCity.Trim();
-                            var city = await db.Cities
-                                .FirstOrDefaultAsync(c => c.Name.ToLower() == cityName.ToLower(), ct);
-                            if (city == null)
-                            {
-                                city = new City { Name = cityName };
-                                db.Cities.Add(city);
-                                await db.SaveChangesAsync(ct);
-                            }
-                            candidate.CityId = city.Id;
-                        }
-
-                        // Подбор уровня образования
-                        if (!string.IsNullOrWhiteSpace(profile.Education?.HighestDegree))
-                        {
-                            var degree = profile.Education.HighestDegree.Trim().ToLower();
-                            var education = await db.Educations
-                                .FirstOrDefaultAsync(e => e.Name.ToLower().Contains(degree) || degree.Contains(e.Name.ToLower()), ct);
-                            if (education != null)
-                            {
-                                candidate.EducationId = education.Id;
-                            }
-                        }
-
-                        db.Candidates.Add(candidate);
-                        await db.SaveChangesAsync(ct);
-
-                        // Привязка навыков (создаем отсутствующие в справочнике)
-                        var skillNames = (profile.Skills?.GetAllSkills() ?? Enumerable.Empty<string>()).Select(NormalizeSkillName).Where(s => !string.IsNullOrEmpty(s)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-                        if (skillNames.Count > 0)
-                        {
-                            var lowerNames = skillNames.Select(s => s.ToLower()).ToList();
-                            var existingSkills = await db.Skills
-                                .Where(s => lowerNames.Contains(s.Name.ToLower()))
-                                .ToListAsync(ct);
-
-                            foreach (var skillName in skillNames)
-                            {
-                                var skill = existingSkills.FirstOrDefault(s =>
-                                    string.Equals(s.Name, skillName, StringComparison.OrdinalIgnoreCase));
-
-                                if (skill == null)
-                                {
-                                    skill = new Skill { Name = skillName };
-                                    db.Skills.Add(skill);
-                                    await db.SaveChangesAsync(ct);
-                                    existingSkills.Add(skill);
-                                }
-
-                                db.CandidateSkills.Add(new CandidateSkill
-                                {
-                                    CandidateId = candidate.Id,
-                                    SkillId = skill.Id
-                                });
-                            }
-                        }
-
-                        job.ResumeFile.CandidateId = candidate.Id;
-                    }
-                    if (!string.IsNullOrWhiteSpace(nlpResult.RawJson))
-                    {
-                        var jsonBytes = System.Text.Encoding.UTF8.GetBytes(nlpResult.RawJson);
-                        await using var jsonStream = new MemoryStream(jsonBytes);
-                        job.ResumeFile.ParsedJsonKey = await storage.UploadAsync(
-                            jsonStream,
-                            $"parsed_{job.ResumeFile.Id}.json",
-                            "application/json",
-                            jsonBytes.Length,
-                            ct);
-                    }
-                    // Сохраняем обезличенный текст (для безопасного поиска/просмотра)
-                    job.ResumeFile.ExtractedText = !string.IsNullOrWhiteSpace(data.AnonymizedText)
-                        ? data.AnonymizedText
-                        : text;
-                    job.ResumeFile.ProcessedAt = DateTime.UtcNow;
-                    job.ParseJobStatusId = (int)ParseJobStatusEnum.Completed;
-                    job.Error = null;
+                    var candidate = await CreateCandidateFromNlpAsync(db, job.ResumeFile.OwnerId, data, ct);
+                    job.ResumeFile.CandidateId = candidate.Id;
                 }
+
+                if (!string.IsNullOrWhiteSpace(nlpResult.RawJson))
+                {
+                    var jsonBytes = Encoding.UTF8.GetBytes(nlpResult.RawJson);
+                    await using var jsonStream = new MemoryStream(jsonBytes);
+                    job.ResumeFile.ParsedJsonKey = await storage.UploadAsync(
+                        jsonStream,
+                        $"parsed_{job.ResumeFile.Id}.json",
+                        "application/json",
+                        ct);
+                }
+
+                // Сохраняем обезличенный текст (для безопасного поиска/просмотра)
+                job.ResumeFile.ExtractedText = !string.IsNullOrWhiteSpace(data.AnonymizedText)
+                    ? data.AnonymizedText
+                    : text;
+                job.ResumeFile.ProcessedAt = DateTime.UtcNow;
+                job.ParseJobStatusId = (int)ParseJobStatusEnum.Completed;
+                job.Error = null;
+                job.FinishedAt = DateTime.UtcNow;
+
                 if (job.VacancyId.HasValue && job.ResumeFile.CandidateId.HasValue)
                 {
-                    var vacancyId = job.VacancyId.Value;
-                    var candidateId = job.ResumeFile.CandidateId.Value;
-
-                    var exists = await db.Applications
-                        .AnyAsync(a => a.VacancyId == vacancyId && a.CandidateId == candidateId, ct);
-
-                    if (!exists)
-                    {
-                        var vacancy = await db.Vacancies
-                            .Include(v => v.VacancySkills).ThenInclude(vs => vs.Skill)
-                            .FirstOrDefaultAsync(v => v.Id == vacancyId, ct);
-
-                        var cand = await db.Candidates
-                            .Include(c => c.CandidateSkills).ThenInclude(cs => cs.Skill)
-                            .FirstOrDefaultAsync(c => c.Id == candidateId, ct);
-
-                        decimal? score = null, skillsScore = null, expScore = null, eduScore = null;
-                        if (vacancy != null && cand != null)
-                        {
-                            var match = MatchScoringHelper.Calculate(
-                                vacancy.VacancySkills.Select(vs => (vs.Skill.Name, vs.IsRequired)),
-                                vacancy.ExperienceYears,
-                                vacancy.EducationId,
-                                cand.CandidateSkills.Select(cs => cs.Skill.Name),
-                                cand.ExperienceYears,
-                                cand.EducationId);
-
-                            score = match.TotalScore;
-                            skillsScore = match.SkillsScore;
-                            expScore = match.ExperienceScore;
-                            eduScore = match.EducationScore;
-                        }
-
-                        db.Applications.Add(new Application
-                        {
-                            VacancyId = vacancyId,
-                            CandidateId = candidateId,
-                            Score = score,
-                            SkillsScore = skillsScore,
-                            ExperienceScore = expScore,
-                            EducationScore = eduScore,
-                            CreatedAt = DateTime.UtcNow,
-                            UpdatedAt = DateTime.UtcNow
-                        });
-                    }
+                    await CreateApplicationIfNeededAsync(db, job.VacancyId.Value, job.ResumeFile.CandidateId.Value, ct);
                 }
 
-                job.FinishedAt = DateTime.UtcNow;
                 await db.SaveChangesAsync(ct);
+                await tx.CommitAsync(ct);
+
                 _logger.LogInformation("Резюме #{ResumeFileId} успешно обработано и кандидат сохранён.", job.ResumeFileId);
+                return true;
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                throw;
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Ошибка обработки резюме #{ResumeFileId}", job.ResumeFileId);
-                job.Error = ex.Message;
-                if (job.Attempts >= 3)
+                db.ChangeTracker.Clear();
+
+                var failedJob = await db.ParseJobs.FirstOrDefaultAsync(j => j.Id == parseJobId, CancellationToken.None);
+                if (failedJob == null) return true;
+
+                failedJob.Error = ex.Message;
+                if (failedJob.Attempts >= 3)
                 {
-                    job.ParseJobStatusId = (int)ParseJobStatusEnum.Failed;
-                    job.FinishedAt = DateTime.UtcNow;
+                    failedJob.ParseJobStatusId = (int)ParseJobStatusEnum.Failed;
+                    failedJob.FinishedAt = DateTime.UtcNow;
+                    await db.SaveChangesAsync(CancellationToken.None);
+                    return true;
                 }
-                else
-                {
-                    job.ParseJobStatusId = (int)ParseJobStatusEnum.Pending;
-                    job.LockedUntil = null;
-                    await db.SaveChangesAsync(ct);
-                    return false;
-                }
-                await db.SaveChangesAsync(ct);
+
+                failedJob.ParseJobStatusId = (int)ParseJobStatusEnum.Pending;
+                await db.SaveChangesAsync(CancellationToken.None);
+                return false;
             }
-            return true;
+        }
+
+        private static async Task<Candidate> CreateCandidateFromNlpAsync(
+            DataBaseContext db,
+            int ownerId,
+            NlpResumeResponse data,
+            CancellationToken ct)
+        {
+            var pii = data.PiiVault;
+            var profile = data.CandidateProfile;
+
+            var candidate = new Candidate
+            {
+                OwnerId = ownerId,
+                Surname = Truncate(pii.LastName, 100),
+                Name = Truncate(pii.FirstName, 100),
+                Patronymic = Truncate(pii.Patronymic, 100),
+                Email = Truncate(pii.Contacts.Emails.FirstOrDefault(), 100),
+                Phone = Truncate(pii.Contacts.Phones.FirstOrDefault(), 100),
+                ExperienceYears = (int)Math.Round(profile.TotalExperienceYears),
+                SourceId = (int)SourceEnum.Manual,
+                SourceUrl = pii.Contacts.Github ?? pii.Contacts.Linkedin ?? pii.Contacts.Telegram,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+
+            if (!string.IsNullOrWhiteSpace(profile.TargetPosition))
+            {
+                var posName = Truncate(profile.TargetPosition.Trim(), 100)!;
+                var position = await db.Positions
+                    .FirstOrDefaultAsync(p => p.Name.ToLower() == posName.ToLower(), ct);
+
+                if (position == null)
+                {
+                    position = new Position { Name = posName };
+                    db.Positions.Add(position);
+                }
+
+                candidate.Position = position;
+            }
+
+            if (!string.IsNullOrWhiteSpace(profile.Logistics?.CurrentCity))
+            {
+                var cityName = Truncate(profile.Logistics.CurrentCity.Trim(), 200)!;
+                var city = await db.Cities
+                    .FirstOrDefaultAsync(c => c.Name.ToLower() == cityName.ToLower(), ct);
+
+                if (city == null)
+                {
+                    city = new City { Name = cityName };
+                    db.Cities.Add(city);
+                }
+
+                candidate.City = city;
+            }
+
+            if (!string.IsNullOrWhiteSpace(profile.Education?.HighestDegree))
+            {
+                var degree = profile.Education.HighestDegree.Trim().ToLower();
+                var education = await db.Educations
+                    .FirstOrDefaultAsync(e => e.Name.ToLower().Contains(degree) || degree.Contains(e.Name.ToLower()), ct);
+
+                if (education != null)
+                {
+                    candidate.EducationId = education.Id;
+                }
+            }
+
+            db.Candidates.Add(candidate);
+            var allSkills = (profile.Skills?.GetAllSkills() ?? Enumerable.Empty<string>())
+                .Concat(profile.ExperienceTimeline.SelectMany(e => e.Stack));
+            await AttachSkillsAsync(db, candidate, allSkills, ct);
+            await db.SaveChangesAsync(ct);
+
+            return candidate;
+        }
+
+        private static async Task AttachSkillsAsync(
+            DataBaseContext db,
+            Candidate candidate,
+            IEnumerable<string>? rawSkills,
+            CancellationToken ct)
+        {
+            var skillNames = (rawSkills ?? Enumerable.Empty<string>())
+                .Select(NormalizeSkillName)
+                .Where(s => !string.IsNullOrEmpty(s))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            if (skillNames.Count == 0) return;
+
+            var lowerNames = skillNames.Select(s => s.ToLower()).ToList();
+            var existingSkills = await db.Skills
+                .Where(s => lowerNames.Contains(s.Name.ToLower()))
+                .ToListAsync(ct);
+
+            foreach (var skillName in skillNames)
+            {
+                var skill = existingSkills.FirstOrDefault(s =>
+                    string.Equals(s.Name, skillName, StringComparison.OrdinalIgnoreCase));
+
+                if (skill == null)
+                {
+                    skill = new Skill { Name = skillName };
+                    db.Skills.Add(skill);
+                    existingSkills.Add(skill);
+                }
+
+                db.CandidateSkills.Add(new CandidateSkill
+                {
+                    Candidate = candidate,
+                    Skill = skill
+                });
+            }
+        }
+
+        private static async Task CreateApplicationIfNeededAsync(
+            DataBaseContext db,
+            int vacancyId,
+            int candidateId,
+            CancellationToken ct)
+        {
+            var exists = await db.Applications
+                .AnyAsync(a => a.VacancyId == vacancyId && a.CandidateId == candidateId, ct);
+
+            if (exists) return;
+
+            var vacancy = await db.Vacancies
+                .Include(v => v.VacancySkills).ThenInclude(vs => vs.Skill)
+                .FirstOrDefaultAsync(v => v.Id == vacancyId, ct);
+
+            var cand = await db.Candidates
+                .Include(c => c.CandidateSkills).ThenInclude(cs => cs.Skill)
+                .FirstOrDefaultAsync(c => c.Id == candidateId, ct);
+
+            if (vacancy == null || cand == null) return;
+
+            var match = MatchScoringHelper.Calculate(
+                vacancy.VacancySkills.Select(vs => (vs.Skill.Name, vs.IsRequired)),
+                vacancy.ExperienceYears,
+                vacancy.EducationId,
+                cand.CandidateSkills.Select(cs => cs.Skill.Name),
+                cand.ExperienceYears,
+                cand.EducationId);
+
+            db.Applications.Add(new Application
+            {
+                VacancyId = vacancyId,
+                CandidateId = candidateId,
+                Score = match.TotalScore,
+                SkillsScore = match.SkillsScore,
+                ExperienceScore = match.ExperienceScore,
+                EducationScore = match.EducationScore,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            });
+        }
+
+        private static string? Truncate(string? value, int maxLength)
+        {
+            if (string.IsNullOrEmpty(value)) return value;
+            return value.Length <= maxLength ? value : value[..maxLength];
         }
 
         private static readonly Dictionary<string, string> SkillAliases = new(StringComparer.OrdinalIgnoreCase)

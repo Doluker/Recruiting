@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace Recruiting.Models;
@@ -21,11 +21,11 @@ public partial class ParseJob
 
     public DateTime? StartedAt { get; set; }
 
-    public DateTime? LockedUntil { get; set; }
-
     public DateTime? FinishedAt { get; set; }
 
     public virtual ParseJobStatus ParseJobStatus { get; set; } = null!;
 
     public virtual ResumeFile ResumeFile { get; set; } = null!;
+
+    public virtual Vacancy? Vacancy { get; set; }
 }
