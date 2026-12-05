@@ -181,3 +181,22 @@
     color: var(--text-primary, #1E293B);
     white-space: pre-wrap;
 }
+
+
+.rf-file-list,
+.rf-status-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 300px;
+    overflow-y: auto;
+    margin-top: 12px;
+}
+
+.rf-file-list .rf-file-pill {
+    margin-top: 0;
+}
+
+.rf-status-list .rf-status-card {
+    margin-bottom: 0;
+}
