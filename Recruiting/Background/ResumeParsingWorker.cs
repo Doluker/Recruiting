@@ -121,7 +121,7 @@ namespace Recruiting.Background
             }
         }
 
-        private async Task<bool> ProcessJobAsync(int parseJobId, CancellationToken ct)
+        internal async Task<bool> ProcessJobAsync(int parseJobId, CancellationToken ct)
         {
             using var scope = _serviceProvider.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<DataBaseContext>();
