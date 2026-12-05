@@ -84,7 +84,8 @@ class LLMService:
         self.client = AsyncOpenAI(
             api_key=settings.LLM_API_KEY,
             base_url=settings.LLM_BASE_URL,
-            default_headers=default_headers
+            default_headers=default_headers,
+            timeout=60.0
         )
 
     async def extract_resume_data(self, anonymized_text: str) -> CandidateProfile:
@@ -104,9 +105,12 @@ class LLMService:
                     {"role": "user", "content": f"Текст резюме:\n\n{anonymized_text}"}
                 ],
                 response_format={"type": "json_object"},
-                temperature=0.1,
+                temperature=0.0,
                 max_tokens=4096
             )
+
+            if not response.choices:
+                raise RuntimeError("LLM вернула пустой список choices")
 
             raw_content = response.choices[0].message.content or "{}"
             clean_json = re.sub(r"^```(?:json)?\s*", "", raw_content.strip())

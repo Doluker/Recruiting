@@ -74,7 +74,14 @@ namespace Recruiting.Client.Services
 
         public async Task<List<UserProfileDTO>?> GetAllUsersAsync()
         {
-            return await _http.GetFromJsonAsync<List<UserProfileDTO>>("api/auth/users");
+            try
+            {
+                return await _http.GetFromJsonAsync<List<UserProfileDTO>>("api/auth/users");
+            }
+            catch
+            {
+                return null;
+            }
         }
 
         public async Task<bool> ChangeUserRoleAsync(int userId, int roleId)

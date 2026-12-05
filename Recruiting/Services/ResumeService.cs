@@ -88,10 +88,13 @@ public class ResumeService : IResumeService
         }
 
         // 4. Записываем в БД файл и задачу ParseJob за один SaveChangesAsync
+        var safeFileName = Path.GetFileName(file.FileName);
+        if (safeFileName.Length > 200) safeFileName = safeFileName[..200];
+
         var resumeFile = new ResumeFile
         {
             OwnerId = ownerId,
-            OriginalFileName = file.FileName,
+            OriginalFileName = safeFileName,
             ContentTypeId = (int)contentTypeId,
             FileHash = hash,
             FileSize = file.Length,

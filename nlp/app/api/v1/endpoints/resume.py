@@ -5,8 +5,10 @@ from app.services.pipeline_service import ResumePipelineService
 
 router = APIRouter()
 
+_pipeline_singleton = ResumePipelineService()
+
 def get_pipeline() -> ResumePipelineService:
-    return ResumePipelineService()
+    return _pipeline_singleton
 
 @router.post("/parse", response_model=ParsedResumeResponse, summary="Полный разбор резюме (Обезличивание + AI)")
 async def parse_resume(

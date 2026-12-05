@@ -43,7 +43,7 @@ public class ActivityLogsController : ControllerBase
         [FromBody] LogContactRequest request,
         CancellationToken ct = default)
     {
-        var channel = request.Channel.Trim();
+        var channel = request.Channel?.Trim() ?? string.Empty;
         if (string.IsNullOrEmpty(channel))
             return BadRequest(new ApiError("VALIDATION_ERROR", "Укажите канал связи"));
 

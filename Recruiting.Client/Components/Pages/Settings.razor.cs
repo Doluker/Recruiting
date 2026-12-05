@@ -90,6 +90,10 @@ public partial class Settings
             _hhStatus = null;
             Snackbar.Add("Токен hh.ru удалён", Severity.Info);
         }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Ошибка при удалении токена: {ex.Message}", Severity.Error);
+        }
         finally
         {
             _isSaving = false;
@@ -152,6 +156,12 @@ public partial class Settings
 
     private async Task ChangePasswordAsync()
     {
+        if (string.IsNullOrWhiteSpace(_newPassword) || _newPassword.Length < 6)
+        {
+            Snackbar.Add("Новый пароль должен содержать минимум 6 символов", Severity.Warning);
+            return;
+        }
+
         if (_newPassword != _confirmPassword)
         {
             Snackbar.Add("Новый пароль и подтверждение не совпадают", Severity.Warning);

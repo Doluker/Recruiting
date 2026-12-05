@@ -46,6 +46,12 @@ public class AuthService : IAuthService
         var normalizedEmail = request.Email.Trim().ToLowerInvariant();
         var normalizedUserName = request.UserName.Trim();
 
+        if (normalizedEmail.Length > 100 || !normalizedEmail.Contains('@'))
+            return (false, "Некорректный Email (максимум 100 символов)", null);
+
+        if (normalizedUserName.Length > 100)
+            return (false, "Имя пользователя не должно превышать 100 символов", null);
+
         if (await _db.Users.AnyAsync(u => u.Email.ToLower() == normalizedEmail, ct))
             return (false, "Пользователь с таким Email уже зарегистрирован", null);
 

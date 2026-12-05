@@ -91,6 +91,14 @@ namespace Recruiting.Background
                         catch (Exception ex)
                         {
                             _logger.LogError(ex, "Ошибка в обработчике RabbitMQ-сообщения (DeliveryTag={DeliveryTag}).", ea.DeliveryTag);
+                            try
+                            {
+                                await channel.BasicNackAsync(ea.DeliveryTag, false, requeue: false, stoppingToken);
+                            }
+                            catch (Exception nackEx)
+                            {
+                                _logger.LogWarning(nackEx, "Не удалось отправить BasicNack для DeliveryTag={DeliveryTag}.", ea.DeliveryTag);
+                            }
                         }
                     };
 
@@ -134,6 +142,7 @@ namespace Recruiting.Background
                 .FirstOrDefaultAsync(j => j.Id == parseJobId, ct);
 
             if (job == null) return true;
+            if (job.ParseJobStatusId == (int)ParseJobStatusEnum.Completed) return true;
 
             job.ParseJobStatusId = (int)ParseJobStatusEnum.Running;
             job.StartedAt = DateTime.UtcNow;
@@ -161,7 +170,9 @@ namespace Recruiting.Background
                 if (string.IsNullOrWhiteSpace(text))
                 {
                     job.ParseJobStatusId = (int)ParseJobStatusEnum.NeedsManualReview;
-                    job.Error = "В PDF отсутствует текстовый слой (возможно, скан).";
+                    job.Error = job.ResumeFile.ContentTypeId == (int)ResumeContentTypeEnum.Docx
+                        ? "В DOCX-файле не найден извлекаемый текст."
+                        : "В PDF отсутствует текстовый слой (возможно, скан).";
                     job.FinishedAt = DateTime.UtcNow;
                     await db.SaveChangesAsync(ct);
                     return true;
@@ -305,7 +316,9 @@ namespace Recruiting.Background
             }
 
             db.Candidates.Add(candidate);
-            await AttachSkillsAsync(db, candidate, profile.Skills?.GetAllSkills(), ct);
+            var allSkills = (profile.Skills?.GetAllSkills() ?? Enumerable.Empty<string>())
+                .Concat(profile.ExperienceTimeline.SelectMany(e => e.Stack));
+            await AttachSkillsAsync(db, candidate, allSkills, ct);
             await db.SaveChangesAsync(ct);
 
             return candidate;

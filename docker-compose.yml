@@ -80,10 +80,18 @@ services:
       dockerfile: Dockerfile
     container_name: recruiting_nlp
     restart: unless-stopped
-    env_file:
-      - .env
+    environment:
+      - ENABLE_NLP_SWAGGER=${ENABLE_NLP_SWAGGER:-false}
+      - LLM_API_KEY=${LLM_API_KEY:-api-key}
+      - LLM_BASE_URL=${LLM_BASE_URL:-https://localhost:1488/v1}
+      - LLM_MODEL=${LLM_MODEL:-gigachat}
     ports:
       - "8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
     networks:
       - recruiting_net
 
@@ -95,7 +103,7 @@ services:
     container_name: recruiting_web
     restart: unless-stopped
     environment:
-      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT:-Production}
       - ASPNETCORE_HTTP_PORTS=8080
       - Swagger__Enabled=${ENABLE_WEB_SWAGGER}
       - Admin__Email=${Admin__Email}
@@ -131,7 +139,7 @@ services:
       garage-init:
         condition: service_completed_successfully
       nlp:
-        condition: service_started
+        condition: service_healthy
     networks:
       - recruiting_net
 

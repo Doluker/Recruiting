@@ -24,18 +24,18 @@ namespace Recruiting.Client.Services
         }
         public async Task<(bool Success, string? Error)> DeleteCandidateAsync(int id)
         {
-            var response = await _http.DeleteAsync($"api/candidates/{id}");
-            if (response.IsSuccessStatusCode)
-                return (true, null);
-
             try
             {
+                var response = await _http.DeleteAsync($"api/candidates/{id}");
+                if (response.IsSuccessStatusCode)
+                    return (true, null);
+
                 var err = await response.Content.ReadFromJsonAsync<ApiError>();
                 return (false, err?.Message ?? "Ошибка удаления кандидата");
             }
-            catch
+            catch (Exception ex)
             {
-                return (false, $"Ошибка удаления кандидата ({(int)response.StatusCode})");
+                return (false, $"Ошибка удаления кандидата: {ex.Message}");
             }
         }
     }

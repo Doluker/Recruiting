@@ -75,7 +75,7 @@ namespace Recruiting.Client.Services
         {
             try
             {
-                var response = await _http.PutAsJsonAsync($"api/dictionaries/skills/{id}", new CreateDictionaryItemRequest(name));
+                var response = await _http.PutAsJsonAsync($"api/dictionaries/skills/{id}", new UpdateDictionaryItemRequest(name));
                 return await ProcessResponse(response, "Не удалось обновить навык");
             }
             catch (Exception ex)
@@ -102,7 +102,7 @@ namespace Recruiting.Client.Services
         {
             try
             {
-                var response = await _http.PutAsJsonAsync($"api/dictionaries/cities/{id}", new CreateDictionaryItemRequest(name));
+                var response = await _http.PutAsJsonAsync($"api/dictionaries/cities/{id}", new UpdateDictionaryItemRequest(name));
                 return await ProcessResponse(response, "Не удалось обновить город");
             }
             catch (Exception ex)
@@ -129,7 +129,7 @@ namespace Recruiting.Client.Services
         {
             try
             {
-                var response = await _http.PutAsJsonAsync($"api/dictionaries/positions/{id}", new CreateDictionaryItemRequest(name));
+                var response = await _http.PutAsJsonAsync($"api/dictionaries/positions/{id}", new UpdateDictionaryItemRequest(name));
                 return await ProcessResponse(response, "Не удалось обновить должность");
             }
             catch (Exception ex)

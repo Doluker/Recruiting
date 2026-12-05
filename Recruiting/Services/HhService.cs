@@ -204,7 +204,9 @@ public class HhService : IHhService
             return (false, "Не указан идентификатор вакансии hh.ru", null);
 
         var userToken = await TryGetDecryptedTokenAsync(userId, ct);
-        using var vacDoc = await SendGetAsync($"vacancies/{Uri.EscapeDataString(hhVacancyId.Trim())}", userToken, ct) ?? await SendGetAsync($"vacancies/{Uri.EscapeDataString(hhVacancyId.Trim())}", await GetAppTokenAsync(ct), ct);
+        var vacPath = $"vacancies/{Uri.EscapeDataString(hhVacancyId.Trim())}";
+        using var vacDoc = (!string.IsNullOrWhiteSpace(userToken) ? await SendGetAsync(vacPath, userToken, ct) : null)
+            ?? await SendGetAsync(vacPath, await GetAppTokenAsync(ct), ct);
         if (vacDoc == null)
             return (false, "Не удалось получить вакансию с публичного API hh.ru", null);
 
@@ -455,7 +457,7 @@ public class HhService : IHhService
             vacancy = new Vacancy
             {
                 OwnerId = userId,
-                Title = title,
+                Title = title.Length > 200 ? title[..200] : title,
                 Description = description,
                 VacancyStatusId = (int)VacancyStatusEnum.Active,
                 CityId = cityId,
@@ -473,7 +475,7 @@ public class HhService : IHhService
         }
         else
         {
-            vacancy.Title = title;
+            vacancy.Title = title.Length > 200 ? title[..200] : title;
             vacancy.Description = description;
             vacancy.CityId = cityId;
             vacancy.SalaryFrom = salaryFrom;
@@ -522,9 +524,11 @@ public class HhService : IHhService
 
     private async Task<int> GetOrCreateCityIdAsync(string name, CancellationToken ct)
     {
-        var existing = await _db.Cities.FirstOrDefaultAsync(c => c.Name.ToLower() == name.ToLower(), ct);
+        var trimmed = name.Trim();
+        if (trimmed.Length > 200) trimmed = trimmed[..200];
+        var existing = await _db.Cities.FirstOrDefaultAsync(c => c.Name.ToLower() == trimmed.ToLower(), ct);
         if (existing != null) return existing.Id;
-        var city = new City { Name = name };
+        var city = new City { Name = trimmed };
         _db.Cities.Add(city);
         await _db.SaveChangesAsync(ct);
         return city.Id;
@@ -532,9 +536,11 @@ public class HhService : IHhService
 
     private async Task<int> GetOrCreatePositionIdAsync(string name, CancellationToken ct)
     {
-        var existing = await _db.Positions.FirstOrDefaultAsync(p => p.Name.ToLower() == name.ToLower(), ct);
+        var trimmed = name.Trim();
+        if (trimmed.Length > 100) trimmed = trimmed[..100];
+        var existing = await _db.Positions.FirstOrDefaultAsync(p => p.Name.ToLower() == trimmed.ToLower(), ct);
         if (existing != null) return existing.Id;
-        var pos = new Position { Name = name };
+        var pos = new Position { Name = trimmed };
         _db.Positions.Add(pos);
         await _db.SaveChangesAsync(ct);
         return pos.Id;
@@ -542,9 +548,11 @@ public class HhService : IHhService
 
     private async Task<int> GetOrCreateSkillIdAsync(string name, CancellationToken ct)
     {
-        var existing = await _db.Skills.FirstOrDefaultAsync(s => s.Name.ToLower() == name.ToLower(), ct);
+        var trimmed = name.Trim();
+        if (trimmed.Length > 100) trimmed = trimmed[..100];
+        var existing = await _db.Skills.FirstOrDefaultAsync(s => s.Name.ToLower() == trimmed.ToLower(), ct);
         if (existing != null) return existing.Id;
-        var skill = new Skill { Name = name };
+        var skill = new Skill { Name = trimmed };
         _db.Skills.Add(skill);
         await _db.SaveChangesAsync(ct);
         return skill.Id;

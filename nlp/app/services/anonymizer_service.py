@@ -56,7 +56,7 @@ class AnonymizerService:
             ):
                 clean_name = re.sub(r'\(.*?\)', '', trimmed).strip()
                 name_parts = clean_name.split()
-                if 1 <= len(name_parts) <= 4 and all(p[0].isupper() for p in name_parts if p):
+                if 2 <= len(name_parts) <= 4 and all(p[0].isupper() for p in name_parts if p):
                     candidate_raw_name = trimmed
                     if len(name_parts) >= 2:
                         candidate_last_name = name_parts[0]
@@ -89,8 +89,8 @@ class AnonymizerService:
             spans_to_replace = []
 
             if candidate_raw_name and candidate_raw_name in current_line:
-                idx = current_line.find(candidate_raw_name)
-                spans_to_replace.append((idx, idx + len(candidate_raw_name), settings.MASK_NAME))
+                for m in re.finditer(re.escape(candidate_raw_name), current_line):
+                    spans_to_replace.append((m.start(), m.end(), settings.MASK_NAME))
 
             # 2. NER для рекомендателей (PER)
             doc = Doc(current_line)

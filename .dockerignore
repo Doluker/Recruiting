@@ -1,0 +1,10 @@
+**/.env
+**/bin/
+**/obj/
+**/.vs/
+**/.git/
+**/.venv/
+**/__pycache__/
+**/.pytest_cache/
+Recruiting/dpkeys/
+nlp/

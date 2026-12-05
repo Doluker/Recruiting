@@ -15,16 +15,23 @@ public class UserSettingsServiceClient : IUserSettingsServiceClient
 
     public async Task<UserSettingsDTO?> GetSettingsAsync()
     {
-        return await _http.GetFromJsonAsync<UserSettingsDTO>("api/settings");
+        try
+        {
+            return await _http.GetFromJsonAsync<UserSettingsDTO>("api/settings");
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     public async Task<(bool Success, string? Error)> DeleteHhTokenAsync()
     {
-        var response = await _http.DeleteAsync("api/settings/hh-token");
-        if (response.IsSuccessStatusCode) return (true, null);
-
         try
         {
+            var response = await _http.DeleteAsync("api/settings/hh-token");
+            if (response.IsSuccessStatusCode) return (true, null);
+
             var err = await response.Content.ReadFromJsonAsync<ApiError>();
             return (false, err?.Message ?? "Ошибка удаления токена");
         }

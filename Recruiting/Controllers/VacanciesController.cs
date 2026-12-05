@@ -60,18 +60,6 @@ public class VacanciesController : ControllerBase
         return Ok(new OperationResult(true, "Вакансия успешно обновлена", id));
     }
 
-    [HttpPatch("{id:int}/status/{statusId:int}")]
-    public async Task<IActionResult> ChangeStatus(int id, int statusId)
-    {
-        var (success, error) = await _vacancyService.ChangeStatusAsync(id, statusId);
-        if (!success)
-        {
-            return BadRequest(new ApiError("CHANGE_STATUS_FAILED", error ?? "Ошибка смены статуса"));
-        }
-
-        return Ok(new OperationResult(true, "Статус вакансии изменен", id));
-    }
-
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Delete(int id)
     {

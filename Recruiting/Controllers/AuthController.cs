@@ -68,6 +68,7 @@ public class AuthController : ControllerBase
 
     [HttpPost("avatar")]
     [Authorize]
+    [RequestSizeLimit(5 * 1024 * 1024)]
     [Consumes("multipart/form-data")]
     public async Task<IActionResult> UploadAvatar(IFormFile file, CancellationToken ct)
     {
@@ -79,7 +80,7 @@ public class AuthController : ControllerBase
     }
 
     [HttpGet("avatar/{userId:int}")]
-    [AllowAnonymous]
+    [Authorize]
     public async Task<IActionResult> GetAvatar(int userId, CancellationToken ct)
     {
         var result = await _authService.GetAvatarAsync(userId, ct);

@@ -94,9 +94,10 @@ public partial class CreateVacancyDialog
 
     private async Task SaveVacancyAsync()
     {
-        if (string.IsNullOrWhiteSpace(_model.Title) || _model.Title.Trim().Length < 3)
+        var trimmedTitle = _model.Title?.Trim() ?? string.Empty;
+        if (trimmedTitle.Length < 3 || trimmedTitle.Length > 200)
         {
-            Snackbar.Add("Введите название вакансии (минимум 3 символа)", Severity.Warning);
+            Snackbar.Add("Название вакансии должно содержать от 3 до 200 символов", Severity.Warning);
             return;
         }
 
@@ -116,7 +117,7 @@ public partial class CreateVacancyDialog
             if (IsEditMode)
             {
                 var updateRequest = new UpdateVacancyRequest(
-                    Title: _model.Title.Trim(),
+                    Title: trimmedTitle,
                     Description: _model.Description,
                     VacancyStatusId: EditVacancy!.VacancyStatusId,
                     CityId: _model.CityId,
@@ -146,7 +147,7 @@ public partial class CreateVacancyDialog
                            ?? (int)SourceEnum.Manual;
 
             var request = new CreateVacancyRequest(
-                Title: _model.Title.Trim(),
+                Title: trimmedTitle,
                 Description: _model.Description,
                 VacancyStatusId: activeStatus,
                 CityId: _model.CityId,

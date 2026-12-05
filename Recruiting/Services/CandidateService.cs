@@ -132,6 +132,7 @@ public class CandidateService : ICandidateService
 
         var candidate = await _db.Candidates
             .AsNoTracking()
+            .AsSplitQuery()
             .Include(c => c.City)
             .Include(c => c.Position)
             .Include(c => c.Education)

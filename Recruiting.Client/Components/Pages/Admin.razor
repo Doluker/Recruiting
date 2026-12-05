@@ -18,7 +18,7 @@
                 <div class="metric-info">
                     <div class="metric-title">ВАКАНСИЙ В БАЗЕ</div>
                     <div class="metric-count">@_totalVacancies</div>
-                    <div class="metric-hint">@_vacancies.Count(v => v.VacancyStatusName == "Open" || v.VacancyStatusId == 1) открытых позиций</div>
+                    <div class="metric-hint">@_vacancies.Count(v => v.VacancyStatusId == 2) активных позиций</div>
                 </div>
                 <div class="metric-icon-wrap">
                     <MudIcon Icon="@Icons.Material.Outlined.WorkOutline" />
@@ -224,9 +224,17 @@
                                 <MudTd Style="font-weight: 600; color: var(--text-primary);">@context.Title</MudTd>
                                 <MudTd>@(context.CityName ?? "Удаленно")</MudTd>
                                 <MudTd>
-                                    @if (context.SalaryFrom.HasValue || context.SalaryTo.HasValue)
+                                    @if (context.SalaryFrom.HasValue && context.SalaryTo.HasValue)
                                     {
                                         <span>@($"{context.SalaryFrom:N0} – {context.SalaryTo:N0} ₽")</span>
+                                    }
+                                    else if (context.SalaryFrom.HasValue)
+                                    {
+                                        <span>@($"от {context.SalaryFrom:N0} ₽")</span>
+                                    }
+                                    else if (context.SalaryTo.HasValue)
+                                    {
+                                        <span>@($"до {context.SalaryTo:N0} ₽")</span>
                                     }
                                     else
                                     {
@@ -234,7 +242,7 @@
                                     }
                                 </MudTd>
                                 <MudTd>
-                                    <span class="badge-tag badge-tag-active">@(context.VacancyStatusName ?? "Open")</span>
+                                    <span class="badge-tag @(context.VacancyStatusId == 2 ? "badge-tag-active" : "")">@(context.VacancyStatusName ?? "Черновик")</span>
                                 </MudTd>
                                 <MudTd Style="font-weight: 700; color: var(--color-accent);">@context.ApplicationsCount</MudTd>
                             </RowTemplate>

@@ -3,6 +3,8 @@ using Microsoft.EntityFrameworkCore;
 using Recruiting.Interfaces;
 using Recruiting.Models;
 using Recruiting.Shared.DTOs;
+using Recruiting.Shared.Helpers;
+using Recruiting.Shared.Helpers;
 using Recruiting.Shared.Enums;
 
 namespace Recruiting.Services
@@ -146,6 +148,8 @@ namespace Recruiting.Services
 
             AddUniqueSkills(vacancy, request.Skills);
 
+            await RecalculateApplicationsScoreAsync(vacancy, ct);
+
             _db.Vacancies.Add(vacancy);
             await _db.SaveChangesAsync(ct);
             await _activityLog.LogAsync("Создание вакансии", "Vacancy", vacancy.Id, vacancy.Title);
@@ -194,25 +198,10 @@ namespace Recruiting.Services
             vacancy.VacancySkills.Clear();
             AddUniqueSkills(vacancy, request.Skills);
 
-            await _db.SaveChangesAsync(ct);
-            return (true, null);
-        }
+            await RecalculateApplicationsScoreAsync(vacancy, ct);
 
-        public async Task<(bool Success, string? Error)> ChangeStatusAsync(int id, int statusId, CancellationToken ct = default)
-        {
-            var vacancy = await _db.Vacancies.FindAsync([id], ct);
-            if (vacancy == null)
-                return (false, "Вакансия не найдена");
+            await RecalculateApplicationsScoreAsync(vacancy, ct);
 
-            if (!_currentUser.IsAdmin && vacancy.OwnerId != _currentUser.UserId)
-                return (false, "У вас нет прав на изменение статуса этой вакансии");
-
-            var statusExists = await _db.VacancyStatuses.AnyAsync(s => s.Id == statusId, ct);
-            if (!statusExists)
-                return (false, "Указанный статус вакансии не существует");
-
-            vacancy.VacancyStatusId = statusId;
-            vacancy.UpdatedAt = DateTime.UtcNow;
             await _db.SaveChangesAsync(ct);
             return (true, null);
         }
@@ -279,6 +268,49 @@ namespace Recruiting.Services
             }
 
             return null;
+        }
+
+        private async Task RecalculateApplicationsScoreAsync(Vacancy vacancy, CancellationToken ct)
+        {
+            var applications = await _db.Applications
+                .Include(a => a.Candidate)
+                    .ThenInclude(c => c.CandidateSkills)
+                        .ThenInclude(cs => cs.Skill)
+                .Where(a => a.VacancyId == vacancy.Id)
+                .ToListAsync(ct);
+
+            if (applications.Count == 0)
+                return;
+
+            var skillIds = vacancy.VacancySkills.Select(vs => vs.SkillId).Distinct().ToList();
+            var skillNamesById = skillIds.Count > 0
+                ? await _db.Skills
+                    .Where(s => skillIds.Contains(s.Id))
+                    .ToDictionaryAsync(s => s.Id, s => s.Name, ct)
+                : new Dictionary<int, string>();
+
+            var vacancySkills = vacancy.VacancySkills
+                .Where(vs => skillNamesById.ContainsKey(vs.SkillId))
+                .Select(vs => (skillNamesById[vs.SkillId], vs.IsRequired))
+                .ToList();
+
+            var now = DateTime.UtcNow;
+            foreach (var app in applications)
+            {
+                var scoreResult = MatchScoringHelper.Calculate(
+                    vacancySkills,
+                    vacancy.ExperienceYears,
+                    vacancy.EducationId,
+                    app.Candidate.CandidateSkills.Select(cs => cs.Skill.Name),
+                    app.Candidate.ExperienceYears,
+                    app.Candidate.EducationId);
+
+                app.Score = scoreResult.TotalScore;
+                app.SkillsScore = scoreResult.SkillsScore;
+                app.ExperienceScore = scoreResult.ExperienceScore;
+                app.EducationScore = scoreResult.EducationScore;
+                app.UpdatedAt = now;
+            }
         }
 
         private static void AddUniqueSkills(Vacancy vacancy, List<VacancySkillRequest>? skills)

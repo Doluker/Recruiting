@@ -15,14 +15,21 @@ public class ActivityLogServiceClient : IActivityLogServiceClient
 
     public async Task<PagedResult<ActivityLogDTO>?> GetLogsAsync(int page = 1, int pageSize = 50)
     {
-        return await _http.GetFromJsonAsync<PagedResult<ActivityLogDTO>>($"api/activitylogs?page={page}&pageSize={pageSize}");
+        try
+        {
+            return await _http.GetFromJsonAsync<PagedResult<ActivityLogDTO>>($"api/activitylogs?page={page}&pageSize={pageSize}");
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     public async Task LogContactAsync(string channel, int candidateId, string? details = null)
     {
         try
         {
-            await _http.PostAsJsonAsync("api/activitylogs/contact", new { channel, candidateId, details });
+            await _http.PostAsJsonAsync("api/activitylogs/contact", new LogContactRequest(channel, candidateId, details));
         }
         catch
         {

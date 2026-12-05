@@ -216,13 +216,13 @@ public partial class Workspace
                     MatchScore = score,
                     Name = fullName,
                     City = candidate?.CityName ?? "Город не указан",
-                    Age = "",
+                    Age = candidate?.ParsedProfile?.PiiVault?.Age is int candAge ? $"{candAge} лет" : "",
                     LastJob = candidate?.SourceName ?? "Прямой отклик",
                     Phone = candidate?.Phone ?? "–",
                     Email = candidate?.Email,
                     SourceUrl = candidate?.SourceUrl,
                     Experience = candidate?.ExperienceYears.HasValue == true ? $"{candidate.ExperienceYears} лет" : "Без опыта",
-                    Skills = candidate?.Skills?.Select(s => s.SkillName).ToArray() ?? Array.Empty<string>(),
+                    Skills = MergeCandidateSkills(candidate),
                     ParsedProfile = candidate?.ParsedProfile,
 
                     EducationName = candidate?.EducationName ?? "",
@@ -267,7 +267,7 @@ public partial class Workspace
                     Email = cand.Email,
                     SourceUrl = cand.SourceUrl,
                     Experience = cand.ExperienceYears.HasValue ? $"{cand.ExperienceYears} лет" : "Без опыта",
-                    Skills = cand.Skills.Select(s => s.SkillName).ToArray(),
+                    Skills = MergeCandidateSkills(cand),
                     LatestResumeFileId = cand.LatestResumeFileId
                 });
             }
@@ -432,10 +432,11 @@ public partial class Workspace
 
         _vacancies.RemoveAll(v => v.Id == vac.Id);
         _selectedVacId = _vacancies.FirstOrDefault()?.Id.ToString() ?? "";
-        if (_vacancies.Count == 0)
+        _list.Clear();
+        _selectedCandId = 0;
+        if (int.TryParse(_selectedVacId, out var nextVacId))
         {
-            _list.Clear();
-            _selectedCandId = 0;
+            await LoadCandidatesForVacancyAsync(nextVacId);
         }
         Snackbar.Add($"Вакансия «{vac.Title}» удалена", Severity.Success);
     }
@@ -562,8 +563,23 @@ public partial class Workspace
                 c.LinkedinUrl = full.ParsedProfile?.PiiVault?.Contacts?.Linkedin;
                 c.HasManagementExperience = full.ParsedProfile?.CandidateProfile?.Management?.HasManagementExperience ?? false;
                 c.MaxTeamSize = full.ParsedProfile?.CandidateProfile?.Management?.MaxTeamSize;
+                c.Skills = MergeCandidateSkills(full);
             }
         }
+    }
+
+    private static string[] MergeCandidateSkills(CandidateDTO? candidate)
+    {
+        if (candidate == null) return Array.Empty<string>();
+        var fromDb = candidate.Skills?.Select(s => s.SkillName) ?? Enumerable.Empty<string>();
+        var fromExp = candidate.ParsedProfile?.CandidateProfile?.ExperienceTimeline
+            .SelectMany(e => e.Stack) ?? Enumerable.Empty<string>();
+        return fromDb
+            .Concat(fromExp)
+            .Where(s => !string.IsNullOrWhiteSpace(s))
+            .Select(s => s.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
     }
 
     private string CurrentVacancyTitle =>
