@@ -81,6 +81,7 @@
 }
 
 .toolbar-right {
+    flex-wrap: wrap;
     display: flex;
     align-items: center;
     gap: 10px;
@@ -666,6 +667,7 @@
 }
 
 .rf-cand-head {
+    flex-wrap: wrap;
     display: flex;
     justify-content: space-between;
     align-items: flex-start;

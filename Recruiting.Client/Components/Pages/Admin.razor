@@ -17,7 +17,7 @@
             <div class="metric-card metric-card-primary">
                 <div class="metric-info">
                     <div class="metric-title">ВАКАНСИЙ В БАЗЕ</div>
-                    <div class="metric-count">@_vacancies.Count</div>
+                    <div class="metric-count">@_totalVacancies</div>
                     <div class="metric-hint">@_vacancies.Count(v => v.VacancyStatusName == "Open" || v.VacancyStatusId == 1) открытых позиций</div>
                 </div>
                 <div class="metric-icon-wrap">
@@ -28,7 +28,7 @@
             <div class="metric-card metric-card-sage">
                 <div class="metric-info">
                     <div class="metric-title">КАНДИДАТОВ В РЕЕСТРЕ</div>
-                    <div class="metric-count">@_candidates.Count</div>
+                    <div class="metric-count">@_totalCandidates</div>
                     <div class="metric-hint">Все соискатели в системе</div>
                 </div>
                 <div class="metric-icon-wrap">
@@ -39,7 +39,7 @@
             <div class="metric-card metric-card-terracotta">
                 <div class="metric-info">
                     <div class="metric-title">ОТКЛИКОВ В РАБОТЕ</div>
-                    <div class="metric-count">@_applications.Count</div>
+                    <div class="metric-count">@_totalApplications</div>
                     <div class="metric-hint">Активные процессы рассмотрения</div>
                 </div>
                 <div class="metric-icon-wrap">
@@ -86,7 +86,9 @@
                                                 </span>
                                             </MudTd>
                                             <MudTd>
-                                                <span class="badge-tag badge-tag-active">Активен</span>
+                                                <span class="badge-tag @(context.IsActive ? "badge-tag-active" : "badge-tag-funnel")">
+                                                    @(context.IsActive ? "Активен" : "Неактивен")
+                                                </span>
                                             </MudTd>
                                             <MudTd Style="text-align: right;">
                                                 <button type="button" class="btn-secondary-action" @onclick="() => ToggleUserRoleAsync(context)">
@@ -148,9 +150,14 @@
                                     <MudTable Items="FilteredCities" Dense="true" Hover="true" Elevation="0" Outlined="true">
                                         <HeaderContent>
                                             <MudTh Style="font-weight: 700;">Город / Локация</MudTh>
+                                            <MudTh Style="width: 110px; text-align: right; font-weight: 700;">Действия</MudTh>
                                         </HeaderContent>
                                         <RowTemplate>
                                             <MudTd Style="font-weight: 600;">@context.Name</MudTd>
+                                            <MudTd Style="text-align: right;">
+                                                <MudIconButton Icon="@Icons.Material.Outlined.Edit" Size="Size.Small" Color="Color.Default" OnClick="() => OpenEditCityDialogAsync(context)" title="Редактировать" />
+                                                <MudIconButton Icon="@Icons.Material.Outlined.DeleteOutline" Size="Size.Small" Color="Color.Error" OnClick="() => DeleteCityAsync(context)" title="Удалить" />
+                                            </MudTd>
                                         </RowTemplate>
                                         <PagerContent>
                                             <MudTablePager PageSizeOptions="new int[] { 10, 25, 50 }" />
@@ -176,9 +183,14 @@
                                     <MudTable Items="FilteredPositions" Dense="true" Hover="true" Elevation="0" Outlined="true">
                                         <HeaderContent>
                                             <MudTh Style="font-weight: 700;">Название должности</MudTh>
+                                            <MudTh Style="width: 110px; text-align: right; font-weight: 700;">Действия</MudTh>
                                         </HeaderContent>
                                         <RowTemplate>
                                             <MudTd Style="font-weight: 600;">@context.Name</MudTd>
+                                            <MudTd Style="text-align: right;">
+                                                <MudIconButton Icon="@Icons.Material.Outlined.Edit" Size="Size.Small" Color="Color.Default" OnClick="() => OpenEditPositionDialogAsync(context)" title="Редактировать" />
+                                                <MudIconButton Icon="@Icons.Material.Outlined.DeleteOutline" Size="Size.Small" Color="Color.Error" OnClick="() => DeletePositionAsync(context)" title="Удалить" />
+                                            </MudTd>
                                         </RowTemplate>
                                         <PagerContent>
                                             <MudTablePager PageSizeOptions="new int[] { 10, 25, 50 }" />
@@ -191,7 +203,7 @@
                 </MudTabPanel>
 
                 <!-- Вкладка 2: Вакансии -->
-                <MudTabPanel Text="@($"Вакансии ({_vacancies.Count})")" Icon="@Icons.Material.Outlined.WorkOutline">
+                <MudTabPanel Text="@($"Вакансии ({_totalVacancies})")" Icon="@Icons.Material.Outlined.WorkOutline">
                     <div class="pa-6">
                         <div class="section-toolbar">
                             <div class="search-box-wrap">
@@ -234,7 +246,7 @@
                 </MudTabPanel>
 
                 <!-- Вкладка 3: Кандидаты -->
-                <MudTabPanel Text="@($"Кандидаты ({_candidates.Count})")" Icon="@Icons.Material.Outlined.PeopleOutline">
+                <MudTabPanel Text="@($"Кандидаты ({_totalCandidates})")" Icon="@Icons.Material.Outlined.PeopleOutline">
                     <div class="pa-6">
                         <div class="section-toolbar">
                             <div class="search-box-wrap">
@@ -268,7 +280,7 @@
                 </MudTabPanel>
 
                 <!-- Вкладка 4: Отклики -->
-                <MudTabPanel Text="@($"Отклики ({_applications.Count})")" Icon="@Icons.Material.Outlined.AssignmentInd">
+                <MudTabPanel Text="@($"Отклики ({_totalApplications})")" Icon="@Icons.Material.Outlined.AssignmentInd">
                     <div class="pa-6">
                         <div class="section-toolbar">
                             <div class="search-box-wrap">

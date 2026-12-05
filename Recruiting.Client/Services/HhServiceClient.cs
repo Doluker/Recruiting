@@ -35,8 +35,7 @@ public class HhServiceClient : IHhServiceClient
                 var result = await resp.Content.ReadFromJsonAsync<HhSyncResultDTO>();
                 return (result, null);
             }
-            var err = await resp.Content.ReadAsStringAsync();
-            return (null, string.IsNullOrWhiteSpace(err) ? "Ошибка синхронизации с hh.ru" : err);
+            return (null, await ApiResponseHelper.ReadErrorMessageAsync(resp, "Ошибка синхронизации с hh.ru"));
         }
         catch (Exception ex)
         {
@@ -68,8 +67,7 @@ public class HhServiceClient : IHhServiceClient
                 var res = await resp.Content.ReadFromJsonAsync<OperationResult>();
                 return (true, null, res?.EntityId);
             }
-            var err = await resp.Content.ReadFromJsonAsync<ApiError>();
-            return (false, err?.Message ?? "Не удалось импортировать вакансию", null);
+            return (false, await ApiResponseHelper.ReadErrorMessageAsync(resp, "Не удалось импортировать вакансию"), null);
         }
         catch (Exception ex)
         {
@@ -91,8 +89,7 @@ public class HhServiceClient : IHhServiceClient
                 var doc = await resp.Content.ReadFromJsonAsync<OAuthUrlResponse>();
                 return (doc?.Url, null);
             }
-            var err = await resp.Content.ReadFromJsonAsync<ApiError>();
-            return (null, err?.Message ?? "Не удалось получить ссылку OAuth hh.ru");
+            return (null, await ApiResponseHelper.ReadErrorMessageAsync(resp, "Не удалось получить ссылку OAuth hh.ru"));
         }
         catch (Exception ex)
         {

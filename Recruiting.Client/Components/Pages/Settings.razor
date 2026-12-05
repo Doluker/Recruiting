@@ -172,12 +172,6 @@
 
                     <div class="es-btn-row">
                         <button type="button"
-                                class="es-btn"
-                                @onclick="ConnectHhOAuthAsync">
-                            <MudIcon Icon="@Icons.Material.Outlined.Login" Size="Size.Small" />
-                            <span>Подключить через hh.ru OAuth</span>
-                        </button>
-                        <button type="button"
                                 class="es-btn es-btn-primary"
                                 @onclick="ChangePasswordAsync"
                                 disabled="@(_isChangingPassword || string.IsNullOrWhiteSpace(_oldPassword) || string.IsNullOrWhiteSpace(_newPassword))">

@@ -1,11 +1,12 @@
 using Microsoft.AspNetCore.Components.Authorization;
 using Recruiting.Client.Interfaces;
 using Recruiting.Shared.DTOs;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 
 namespace Recruiting.Client.Services
 {
-    public class AuthServiceClient:IAuthServiceClient
+    public class AuthServiceClient : IAuthServiceClient
     {
         private readonly HttpClient _http;
         private readonly CustomAuthStateProvider _authStateProvider;
@@ -14,6 +15,7 @@ namespace Recruiting.Client.Services
             _http = http;
             _authStateProvider = (CustomAuthStateProvider)authStateProvider;
         }
+
         public async Task<(bool Success, string? Error)> LoginAsync(string email, string password)
         {
             try
@@ -28,14 +30,14 @@ namespace Recruiting.Client.Services
                         return (true, null);
                     }
                 }
-                var error = await response.Content.ReadFromJsonAsync<ApiError>();
-                return (false, error?.Message ?? "Неверный логин или пароль");
+                return (false, await ApiResponseHelper.ReadErrorMessageAsync(response, "Неверный логин или пароль"));
             }
             catch (Exception ex)
             {
                 return (false, ex.Message);
             }
         }
+
         public async Task<(bool Success, string? Error)> RegisterAsync(string email, string userName, string password)
         {
             try
@@ -50,14 +52,14 @@ namespace Recruiting.Client.Services
                         return (true, null);
                     }
                 }
-                var error = await response.Content.ReadFromJsonAsync<ApiError>();
-                return (false, error?.Message ?? "Ошибка регистрации");
+                return (false, await ApiResponseHelper.ReadErrorMessageAsync(response, "Ошибка регистрации"));
             }
             catch (Exception ex)
             {
                 return (false, ex.Message);
             }
         }
+
         public async Task LogoutAsync()
         {
             try
@@ -69,6 +71,7 @@ namespace Recruiting.Client.Services
                 _authStateProvider.NotifyUserLogout();
             }
         }
+
         public async Task<List<UserProfileDTO>?> GetAllUsersAsync()
         {
             return await _http.GetFromJsonAsync<List<UserProfileDTO>>("api/auth/users");
@@ -76,16 +79,29 @@ namespace Recruiting.Client.Services
 
         public async Task<bool> ChangeUserRoleAsync(int userId, int roleId)
         {
-            var response = await _http.PutAsync($"api/auth/users/{userId}/role?roleId={roleId}", null);
-            return response.IsSuccessStatusCode;
+            try
+            {
+                var response = await _http.PutAsync($"api/auth/users/{userId}/role?roleId={roleId}", null);
+                return response.IsSuccessStatusCode;
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         public async Task<(bool Success, string? Error)> ChangePasswordAsync(ChangePasswordRequest request)
         {
-            var response = await _http.PostAsJsonAsync("api/auth/change-password", request);
-            if (response.IsSuccessStatusCode) return (true, null);
-            var err = await response.Content.ReadFromJsonAsync<ApiError>();
-            return (false, err?.Message ?? "Ошибка смены пароля");
+            try
+            {
+                var response = await _http.PostAsJsonAsync("api/auth/change-password", request);
+                if (response.IsSuccessStatusCode) return (true, null);
+                return (false, await ApiResponseHelper.ReadErrorMessageAsync(response, "Ошибка смены пароля"));
+            }
+            catch (Exception ex)
+            {
+                return (false, ex.Message);
+            }
         }
 
         public async Task<UserProfileDTO?> GetProfileAsync()
@@ -107,13 +123,13 @@ namespace Recruiting.Client.Services
                 using var content = new MultipartFormDataContent();
                 var stream = file.OpenReadStream(5 * 1024 * 1024);
                 var fileContent = new StreamContent(stream);
-                fileContent.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(file.ContentType);
+                var mediaType = string.IsNullOrWhiteSpace(file.ContentType) ? "application/octet-stream" : file.ContentType;
+                fileContent.Headers.ContentType = new MediaTypeHeaderValue(mediaType);
                 content.Add(fileContent, "file", file.Name);
 
                 var response = await _http.PostAsync("api/auth/avatar", content);
                 if (response.IsSuccessStatusCode) return (true, null);
-                var err = await response.Content.ReadFromJsonAsync<ApiError>();
-                return (false, err?.Message ?? "Ошибка загрузки аватарки");
+                return (false, await ApiResponseHelper.ReadErrorMessageAsync(response, "Ошибка загрузки аватарки"));
             }
             catch (Exception ex)
             {

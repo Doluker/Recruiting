@@ -16,13 +16,23 @@
                 </p>
 
                 <div class="rf-hero-actions">
-                    <AuthorizeView>
+                    <AuthorizeView Roles="HR">
                         <Authorized>
                             <a href="/workspace" class="rf-btn rf-btn-primary">
                                 <MudIcon Icon="@Icons.Material.Outlined.ViewKanban" Size="Size.Small" />
                                 <span>Перейти к кандидатам</span>
                             </a>
                         </Authorized>
+                    </AuthorizeView>
+                    <AuthorizeView Roles="Admin">
+                        <Authorized>
+                            <a href="/admin" class="rf-btn rf-btn-primary">
+                                <MudIcon Icon="@Icons.Material.Outlined.AdminPanelSettings" Size="Size.Small" />
+                                <span>Панель администратора</span>
+                            </a>
+                        </Authorized>
+                    </AuthorizeView>
+                    <AuthorizeView>
                         <NotAuthorized>
                             <a href="/register" class="rf-btn rf-btn-primary">
                                 <span>Начать работу</span>

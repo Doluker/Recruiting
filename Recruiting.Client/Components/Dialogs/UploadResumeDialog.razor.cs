@@ -95,8 +95,12 @@ namespace Recruiting.Client.Components.Dialogs
         private async Task RefreshStatusAsync()
         {
             if (_uploadResponse == null) return;
-            _uploadedFileDto = await ResumeClient.GetByIdAsync(_uploadResponse.ResumeFileId);
-            await InvokeAsync(StateHasChanged);
+            var dto = await ResumeClient.GetByIdAsync(_uploadResponse.ResumeFileId);
+            if (dto != null)
+            {
+                _uploadedFileDto = dto;
+                await InvokeAsync(StateHasChanged);
+            }
         }
 
         private async Task PollStatusAsync()

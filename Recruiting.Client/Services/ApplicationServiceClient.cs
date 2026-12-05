@@ -11,6 +11,7 @@ namespace Recruiting.Client.Services
         {
             _http = http;
         }
+
         public async Task<PagedResult<ApplicationDTO>?> GetApplicationsAsync(ApplicationFilter filter)
         {
             var query = $"api/applications?page={filter.Page}&pageSize={filter.PageSize}";
@@ -18,43 +19,39 @@ namespace Recruiting.Client.Services
             if (filter.CandidateId.HasValue) query += $"&candidateId={filter.CandidateId.Value}";
             return await _http.GetFromJsonAsync<PagedResult<ApplicationDTO>>(query);
         }
-        public async Task<ApplicationDTO?> GetByIdAsync(int id)
-        {
-            return await _http.GetFromJsonAsync<ApplicationDTO>($"api/applications/{id}");
-        }
+
         public async Task<(bool Success, string? Error, int? Id)> CreateApplicationAsync(CreateApplicationRequest request)
         {
-            var response = await _http.PostAsJsonAsync("api/applications", request);
-            if (response.IsSuccessStatusCode)
-            {
-                var res = await response.Content.ReadFromJsonAsync<OperationResult>();
-                return (true, null, res?.EntityId);
-            }
-
             try
             {
-                var err = await response.Content.ReadFromJsonAsync<ApiError>();
-                return (false, err?.Message ?? "Ошибка создания отклика", null);
+                var response = await _http.PostAsJsonAsync("api/applications", request);
+                if (response.IsSuccessStatusCode)
+                {
+                    var res = await response.Content.ReadFromJsonAsync<OperationResult>();
+                    return (true, null, res?.EntityId);
+                }
+
+                return (false, await ApiResponseHelper.ReadErrorMessageAsync(response, "Ошибка создания отклика"), null);
             }
-            catch
+            catch (Exception ex)
             {
-                return (false, $"Ошибка создания отклика ({(int)response.StatusCode})", null);
+                return (false, ex.Message, null);
             }
         }
+
         public async Task<(bool Success, string? Error)> DeleteApplicationAsync(int id)
         {
-            var response = await _http.DeleteAsync($"api/applications/{id}");
-            if (response.IsSuccessStatusCode)
-                return (true, null);
-
             try
             {
-                var err = await response.Content.ReadFromJsonAsync<ApiError>();
-                return (false, err?.Message ?? "Ошибка удаления отклика");
+                var response = await _http.DeleteAsync($"api/applications/{id}");
+                if (response.IsSuccessStatusCode)
+                    return (true, null);
+
+                return (false, await ApiResponseHelper.ReadErrorMessageAsync(response, "Ошибка удаления отклика"));
             }
-            catch
+            catch (Exception ex)
             {
-                return (false, $"Ошибка удаления отклика ({(int)response.StatusCode})");
+                return (false, ex.Message);
             }
         }
     }

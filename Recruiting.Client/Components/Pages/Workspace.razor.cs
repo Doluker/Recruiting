@@ -76,7 +76,7 @@ public partial class Workspace
         public decimal? MatchScore { get; set; }
         public bool IsFromPool => ApplicationId == 0;
         public NlpResumeResponse? ParsedProfile { get; set; }
-        public string? AnonymizedResumeText { get; set; }
+
         public string EducationName { get; set; } = "";
     }
 
@@ -224,7 +224,7 @@ public partial class Workspace
                     Experience = candidate?.ExperienceYears.HasValue == true ? $"{candidate.ExperienceYears} лет" : "Без опыта",
                     Skills = candidate?.Skills?.Select(s => s.SkillName).ToArray() ?? Array.Empty<string>(),
                     ParsedProfile = candidate?.ParsedProfile,
-                    AnonymizedResumeText = candidate?.AnonymizedResumeText,
+
                     EducationName = candidate?.EducationName ?? "",
                     LatestResumeFileId = candidate?.LatestResumeFileId
                 });
@@ -530,11 +530,20 @@ public partial class Workspace
         _selectedCandId = c.Id;
         if (c.ParsedProfile == null)
         {
-            var full = await CandidateService.GetByIdAsync(c.Id);
+            CandidateDTO? full;
+            try
+            {
+                full = await CandidateService.GetByIdAsync(c.Id);
+            }
+            catch (Exception ex)
+            {
+                Snackbar.Add($"Не удалось загрузить профиль кандидата: {ex.Message}", Severity.Error);
+                return;
+            }
             if (full != null)
             {
                 c.ParsedProfile = full.ParsedProfile;
-                c.AnonymizedResumeText = full.AnonymizedResumeText;
+
                 c.EducationName = full.EducationName ?? "";
                 c.LatestResumeFileId ??= full.LatestResumeFileId;
                 if (full.ParsedProfile?.PiiVault?.Age is int age)

@@ -104,6 +104,7 @@ public partial class Profile
 
         _profile = await AuthClient.GetProfileAsync();
         _avatarVersion = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        AuthClient.NotifyAvatarChanged(_profile?.AvatarUrl);
         Snackbar.Add("Аватарка обновлена", Severity.Success);
     }
 }
